@@ -1,0 +1,1 @@
+export const hf=(x,z)=>{const r=Math.hypot(x,z),k=Math.min(1,Math.max(0,(r-14)/26)),pd=Math.hypot(x-30,z+20),q=Math.min(1,Math.max(0,(pd-14)/12)),s=k*k*(3-2*k)*q*q*(3-2*q);return(Math.sin(x*.015)*Math.cos(z*.012)+Math.sin(x*.03+z*.02)*.5)*4*s};
