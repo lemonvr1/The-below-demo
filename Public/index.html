@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE BELOW</title>
+<style>
+:root{--bg:#0b0f0c;--fg:#d9e2d3;--dim:#7d8b78;--acc:#c8402e;--pan:#121a14}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+canvas{display:block}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 120%,#1d2b1f 0,#0b0f0c 60%),linear-gradient(#0b0f0c,#162017)}
+#menu::before{content:"";position:absolute;left:50%;bottom:0;width:260px;height:90px;transform:translateX(-50%);background:#1b2420;border-top:3px solid #2c3a33;clip-path:polygon(0 100%,8% 0,92% 0,100% 100%)}
+.panel{position:relative;width:min(420px,92vw);padding:28px;background:rgba(18,26,20,.92);border:1px solid #2a382d}
+h1{margin:0 0 4px;font-size:44px;letter-spacing:.35em;font-weight:400}
+.sub{color:var(--dim);margin:0 0 20px;font-size:14px}
+button,select,input{font:inherit;color:var(--fg);background:#1a251d;border:1px solid #33463a;padding:12px 14px;margin:5px 0;width:100%;text-align:left;border-radius:0}
+button{cursor:pointer}button:hover:not(:disabled){background:#243329;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+label{display:block;margin-top:12px;color:var(--dim);font-size:13px}
+.warn{color:#d9a441;font-size:13px;margin:6px 0}
+#msg{color:var(--acc);min-height:20px;font-size:14px;margin-top:8px}
+#hud{position:fixed;left:10px;top:10px;pointer-events:none}
+#hud canvas{width:256px;height:144px;border:1px solid #33463a}
+#flash{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 rgba(200,0,0,0);transition:box-shadow .4s}
+#toast{position:fixed;left:50%;top:12%;transform:translateX(-50%);color:#fff;background:#000a;padding:8px 14px;display:none}
+#side{position:fixed;right:10px;top:10px;width:230px;background:#0c120dee;border:1px solid #33463a;padding:10px;font:13px monospace;max-height:90vh;overflow:auto}
+#side button{padding:6px 8px;margin:2px 0;font-size:12px}
+#side h4{margin:8px 0 2px;color:var(--dim);font-weight:400}
+#fps{position:fixed;right:10px;bottom:10px;font:12px monospace;color:#9f9}
+#help{position:fixed;left:10px;bottom:10px;font:12px monospace;color:var(--dim);max-width:60vw}
+#log{width:100%;height:80px;font:11px monospace;background:#000;color:#f99}
+.row{display:flex;gap:6px}.row>*{flex:1}
+</style></head><body>
+<div id="menu">
+ <div class="panel" id="p-main">
+  <h1>THE BELOW</h1><p class="sub">Site 09 is sealed. The forest is not.</p>
+  <button id="b-single">Single Player</button><button id="b-multi">Multiplayer</button><button id="b-set">Settings</button>
+ </div>
+ <div class="panel" id="p-mode" hidden>
+  <h1 style="font-size:28px" id="mode-title">Single Player</h1><p class="sub">Choose a mode</p>
+  <div id="multi-only"><label>Your name</label><input id="name" maxlength="16" value="Survivor">
+   <label>Room code</label><input id="code" maxlength="4" placeholder="ABCD" style="text-transform:uppercase">
+   <label><input type="checkbox" id="usemic" checked style="width:auto;margin-right:8px">Use microphone for voice chat</label><button id="b-join">Join room with code</button><p class="sub" style="margin:8px 0">Or host a new room by choosing a mode:</p></div>
+  <button id="b-endless">Endless Mode</button><button id="b-sandbox">Sandbox Mode</button>
+  <button disabled>Story Mode — Coming Soon</button>
+  <button id="b-dev" style="margin-top:18px;color:var(--dim)">Dev Mode</button>
+  <div id="devgate" hidden><input id="devcode" type="password" inputmode="numeric" placeholder="Access code"><button id="devgo">Unlock</button></div>
+  <button class="back" style="margin-top:14px">Back</button><div id="msg"></div>
+ </div>
+ <div class="panel" id="p-set" hidden>
+  <h1 style="font-size:28px">Settings</h1>
+  <label>Graphics preset</label>
+  <select id="gfx"><option value="low">Low</option><option value="medium">Medium (default)</option><option value="high">High</option><option value="ultra">Ultra</option><option value="extreme">Extreme</option></select>
+  <div class="warn">Higher presets may reduce performance, especially on Quest 2. Applies on next start.</div>
+  <label>Turning</label><select id="turn"><option value="snap">Snap turn</option><option value="smooth">Smooth turn</option></select>
+  <label>Seated mode</label><select id="seated"><option value="0">Off</option><option value="1">On (raises view)</option></select>
+  <label>Voice volume</label><select id="vvol"><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select>
+  <button class="back" style="margin-top:14px">Back</button>
+ </div>
+</div>
+<div id="hud" hidden></div><div id="flash"></div><div id="toast"></div>
+<div id="side" hidden></div><div id="fps" hidden></div>
+<div id="help" hidden>Desktop: click to look · WASD move · E grab/interact · Q drop · F use/fire · T/G/H = second hand grab/drop/use · P phone · L torch · M mute mic · click = tap phone · VR: X phone, A mute, B torch, right trigger taps phone · VR: left stick move, right stick turn, grip grab, trigger use/interact</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>
