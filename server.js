@@ -1,7 +1,7 @@
 // THE BELOW – Demo 2 server: static files + authoritative WebSocket game rooms.
 const http=require('http'),fs=require('fs'),path=require('path');
 const {WebSocketServer}=require('ws');
-const PUB=path.join(__dirname,'public');
+const PUB=path.join(__dirname,'Public');
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
 const srv=http.createServer((q,r)=>{
   let p=decodeURIComponent(q.url.split('?')[0]);if(p==='/')p='/index.html';
