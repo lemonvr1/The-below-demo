@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080d10">
+<title>THE BELOW — VR</title>
+<style>
+:root{color-scheme:dark;--fg:#e3e8e1;--muted:#aeb9b0;--red:#bd3c30;--panel:rgba(7,13,16,.88)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d10;color:var(--fg);font-family:Arial,Helvetica,sans-serif}
+body{overscroll-behavior:none;touch-action:manipulation}
+canvas{display:block;width:100%;height:100%}
+#menu{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;padding:clamp(14px,4vw,56px);background:#0a1014 url('./assets/images/title-screen.png') center/cover no-repeat}
+#menu:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,8,11,.05) 0%,rgba(4,8,11,.28) 45%,rgba(4,8,11,.86) 100%);pointer-events:none}
+.panel{position:relative;width:min(420px,94vw);padding:clamp(20px,3vw,34px);background:var(--panel);border:1px solid rgba(211,225,220,.32);box-shadow:0 18px 70px #0009;backdrop-filter:blur(8px)}
+[hidden]{display:none!important}
+h1{margin:0 0 8px;font-size:clamp(28px,5vw,42px);letter-spacing:.13em;font-weight:650;color:#e7e9e4;text-shadow:none}
+.sub{margin:0 0 22px;color:#bdc9c5;line-height:1.45;font-size:14px}
+button,input,select{font:inherit;color:var(--fg);background:#172329;border:1px solid #52615e;border-radius:2px;padding:14px;width:100%;margin:6px 0;text-align:left;font-size:16px;min-height:48px}
+button{cursor:pointer;font-weight:600;letter-spacing:.04em}button:active{background:#34433f;transform:translateY(1px)}button:hover{border-color:#d2ded6;background:#24332f}
+button.primary{background:#7d2c26;border-color:#c45a4d}button.primary:hover{background:#963a31}
+button:disabled{opacity:.45}
+label{display:block;color:var(--muted);font-size:13px;margin-top:12px}
+.warn{color:#e4bf78;font-size:13px;line-height:1.4;margin:10px 0}
+#msg{min-height:24px;color:#f0b4a8;font-size:14px;line-height:1.4;margin-top:10px;overflow-wrap:anywhere}
+#vr-guide{position:fixed;z-index:4;left:50%;bottom:88px;transform:translateX(-50%);width:min(620px,92vw);padding:12px 16px;background:#071014eF;border:1px solid #718078;text-align:center;color:#e5ece6;font-size:14px;line-height:1.4;pointer-events:none}
+#vr-guide strong{color:#f0c0a7}
+#hud,#side,#help{display:none!important}#fps{position:fixed;right:12px;top:12px;z-index:9;font:12px monospace;color:#bfe9b7;background:#061009cc;padding:6px}
+#flash{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 rgba(200,0,0,0);transition:box-shadow .4s;z-index:3}
+#toast{position:fixed;z-index:8;left:50%;top:12%;transform:translateX(-50%);color:#fff;background:#000c;padding:10px 16px;display:none;max-width:90vw;text-align:center}
+#vrbutton{position:fixed;z-index:10;left:50%;bottom:22px;transform:translateX(-50%)}
+@media(max-width:700px){#menu{justify-content:center;padding:12px}#menu:before{background:rgba(4,8,11,.48)}.panel{width:min(430px,96vw)}#vr-guide{bottom:88px;font-size:12px}}
+</style>
+</head>
+<body>
+<audio id="menu-music" src="./assets/audio/main-menu-theme.ogg" preload="auto" loop></audio>
+<div id="menu">
+ <section class="panel" id="p-main">
+  <h1>THE BELOW</h1><p class="sub">SITE 09 IS SEALED. THE FOREST IS NOT.</p>
+  <button class="primary" id="b-single">SINGLE PLAYER</button>
+  <button id="b-multi">MULTIPLAYER</button>
+  <button id="b-set">SETTINGS</button>
+  <p class="warn">Designed exclusively for Meta Quest VR.</p><div id="msg" role="status" aria-live="polite"></div>
+ </section>
+ <section class="panel" id="p-mode" hidden>
+  <h1 id="mode-title">SINGLE PLAYER</h1><p class="sub">Choose your experience.</p>
+  <div id="multi-only" hidden><label>Player name</label><input id="name" maxlength="16" value="Survivor"><label>Four-character room code</label><input id="code" maxlength="4" placeholder="ABCD" style="text-transform:uppercase"><label><input type="checkbox" id="usemic" checked style="width:auto;min-height:0;margin-right:8px">Use microphone for proximity voice</label><button id="b-join">JOIN ROOM</button><p class="sub">Or host a new session:</p></div>
+  <button class="primary" id="b-endless">ENDLESS MODE</button><button id="b-sandbox">SANDBOX MODE</button><button disabled>STORY MODE — COMING SOON</button>
+  <button id="b-dev" style="margin-top:14px">DEVELOPER MODE</button><div id="devgate" hidden><input id="devcode" type="password" inputmode="numeric" placeholder="Access code"><button id="devgo">UNLOCK</button></div>
+  <button class="back">BACK</button>
+ </section>
+ <section class="panel" id="p-set" hidden>
+  <h1>SETTINGS</h1><label>Graphics quality</label><select id="gfx"><option value="low">Low</option><option value="medium">Medium (default)</option><option value="high">High</option><option value="ultra">Ultra</option><option value="extreme">Extreme</option></select><p class="warn">Higher settings may reduce Quest performance. Medium is recommended for initial testing.</p>
+  <label>Turning</label><select id="turn"><option value="snap">Snap turn</option><option value="smooth">Smooth turn</option></select><label>Seated mode</label><select id="seated"><option value="0">Off</option><option value="1">On</option></select>
+  <label>Menu music volume</label><input id="menu-vol" type="range" min="0" max="1" step="0.05" value="0.55"><label><input id="menu-mute" type="checkbox" style="width:auto;min-height:0;margin-right:8px">Mute menu music</label><label>Voice volume</label><select id="vvol"><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select><button class="back">BACK</button>
+ </section>
+</div>
+<div id="vr-guide" hidden><strong>WORLD LOADED.</strong> Select <strong>ENTER VR</strong> to begin the immersive Quest experience. The game does not run in desktop mode.</div>
+<div id="hud" hidden></div><div id="flash"></div><div id="toast"></div><div id="side" hidden></div><div id="fps" hidden></div><div id="help" hidden></div>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>
