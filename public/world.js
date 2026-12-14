@@ -1,7 +1,18 @@
 import * as THREE from 'three';
 
 const M=(color,roughness=.92,metalness=0,emissive=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,emissive,emissiveIntensity:emissive?0.22:0});
-function mesh(geo,material,parent,pos=[0,0,0],scale=[1,1,1]){const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+// Patch 18: shared, deterministic lightweight surface textures.
+const textures18=new Map();
+function surface18(kind){
+ if(textures18.has(kind))return textures18.get(kind);
+ const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');let seed=8129;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const data=ctx.createImageData(128,128);for(let y=0;y<128;y++)for(let x=0;x<128;x++){let v=210+rnd()*35; if(kind==='bark')v+=24*Math.sin(x*.46+Math.sin(y*.08)*2);if(kind==='water')v+=13*Math.sin(y*.4+Math.sin(x*.13)*2);if(kind==='steel')v+=8*Math.sin(y*2);if(kind==='fabric')v-=((x+y)%3===0?22:0);if(kind==='ground'||kind==='leaf')v-=25*rnd();const i=(y*128+x)*4;data.data[i]=data.data[i+1]=data.data[i+2]=Math.max(0,Math.min(255,v));data.data[i+3]=255;}ctx.putImageData(data,0,0);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=2;textures18.set(kind,t);return t;
+}
+function textured18(mat,kind){mat.map=surface18(kind);return mat;}
+// Scale UVs by physical dimensions for large surfaces without extra geometry.
+function tile18(geo){const uv=geo.attributes.uv;if(!uv)return;const p=geo.parameters||{};if(geo.type==='BoxGeometry'){const dims=[[p.depth,p.height],[p.depth,p.height],[p.width,p.depth],[p.width,p.depth],[p.width,p.height],[p.width,p.height]];for(let i=0;i<uv.count;i++){const d=dims[Math.floor(i/4)];if(d)uv.setXY(i,uv.getX(i)*Math.max(1,d[0]/2),uv.getY(i)*Math.max(1,d[1]/2));}}else if(geo.type==='PlaneGeometry'){for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*Math.max(1,p.width/2),uv.getY(i)*Math.max(1,p.height/2));}uv.needsUpdate=true;}
+function mesh(geo,material,parent,pos=[0,0,0],scale=[1,1,1]){if(material.map)tile18(geo);const o=new THREE.Mesh(geo,material);o.position.set(...pos);o.scale.set(...scale);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function ellipsoid(parent,material,pos,scale,detail=2){return mesh(new THREE.IcosahedronGeometry(1,detail),material,parent,pos,scale);}
 function limb(parent,material,a,b,r1,r2=r1,segments=9){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=mesh(new THREE.CylinderGeometry(r2,r1,d.length(),segments,1),material,parent,A.clone().add(B).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;}
 function claw(parent,material,pos,dir=[0,0,1],length=.24){const o=mesh(new THREE.ConeGeometry(.055,length,7),material,parent,pos,[1,1,1]);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...dir).normalize());return o;}
@@ -89,18 +100,20 @@ export function createItem(kind='food'){
  }else{
   box(.32,.3,.28,0x8b8068);box(.08,.22,.025,0x1c2922,[0,0,.15]);
  }
+ g.traverse(o=>{if(o.isMesh&&!o.material.map)textured18(o.material,label.includes('backpack')?'fabric':label==='wood plank'?'bark':'steel');});
  g.userData={pickup:true,kind:label,label:label.toUpperCase()};return g;
 }
-export function createPlayer(){const g=new THREE.Group(),black=M(0x050706),matte=M(0x526d83);ellipsoid(g,M(0xe5b99b),[0,1.68,0],[.15,.19,.14],2);mesh(new THREE.CapsuleGeometry(.115,.48,4,7),matte,g,[0,1.23,0]);for(const s of [-1,1]){limb(g,black,[s*.1,1.42,0],[s*.2,.98,0],.035);limb(g,black,[s*.2,.98,0],[s*.23,.66,.01],.03);const leg=new THREE.Group();leg.position.set(s*.13,.95,0);g.add(leg);limb(leg,M(0x35465c),[0,0,0],[0,-.78,0],.075);mesh(new THREE.BoxGeometry(.15,.12,.27),black,leg,[0,-.85,.06]);(g.userData.legs17||=[]).push(leg);}return g;}
+export function createPlayer(){const g=new THREE.Group(),black=M(0x050706),matte=M(0x526d83);const head=new THREE.Group();head.position.y=1.68;g.add(head);g.userData.head18=head;ellipsoid(head,M(0xe5b99b),[0,0,0],[.15,.19,.14],2);const white=M(0xf5f5ef),iris=M(0x252d35),hair=M(0x392b24);for(const side of [-1,1]){ellipsoid(head,white,[side*.055,.025,-.125],[.032,.025,.018],1);ellipsoid(head,iris,[side*.055,.025,-.141],[.013,.015,.008],1);}ellipsoid(head,M(0x965e55),[0,-.065,-.131],[.038,.009,.009],1);ellipsoid(head,hair,[0,.112,.025],[.153,.093,.143],2);mesh(new THREE.CapsuleGeometry(.115,.48,4,7),matte,g,[0,1.23,0]);for(const s of [-1,1]){limb(g,black,[s*.1,1.42,0],[s*.2,.98,0],.035);limb(g,black,[s*.2,.98,0],[s*.23,.66,.01],.03);const leg=new THREE.Group();leg.position.set(s*.13,.95,0);g.add(leg);limb(leg,M(0x35465c),[0,0,0],[0,-.78,0],.075);mesh(new THREE.BoxGeometry(.15,.12,.27),black,leg,[0,-.85,-.06]);(g.userData.legs17||=[]).push(leg);}return g;}
 
 export function buildWorld(scene){
  const ground=M(0x26372c), moss=M(0x354a37), trunk=M(0x46382c), bark=M(0x302a23), foliage=[M(0x294331),M(0x36513a),M(0x203729),M(0x40533a)], rock=M(0x566058), concrete=M(0x626963), steel=M(0x283630,.55,.35), amber=M(0xb68a4e,.55,.25), glass=M(0x819b91,.22,.25);
+ for(const [mat,kind] of [[ground,'ground'],[moss,'ground'],[trunk,'bark'],[bark,'bark'],[rock,'stone'],[concrete,'stone'],[steel,'steel'],[amber,'steel'],...foliage.map(m=>[m,'leaf'])])textured18(mat,kind);
  scene.background=new THREE.Color(0x7c8a80);scene.fog=new THREE.FogExp2(0x7c8a80,.0105);
- scene.add(new THREE.HemisphereLight(0xcbd9ce,0x263127,1.2));const sun=new THREE.DirectionalLight(0xffe7c6,2.15);sun.position.set(-32,58,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;scene.add(sun);
+ scene.add(new THREE.HemisphereLight(0xcbd9ce,0x263127,1.2));const sun=new THREE.DirectionalLight(0xffe7c6,2.15);sun.position.set(-32,58,25);sun.castShadow=true;sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;scene.add(sun);
  let seed=903;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};const riverX=z=>-55+12*Math.sin(z/35);const trees=[];const floor=mesh(new THREE.PlaneGeometry(260,260),ground,scene,[0,-.05,0]);floor.rotation.x=-Math.PI/2;
  // Irregular ground cover, fallen branches and layered forest canopy.
  for(let i=0;i<360;i++){const x=(Math.random()-.5)*210,z=(Math.random()-.5)*210;const patch=mesh(new THREE.CircleGeometry(.35+Math.random()*2.2,7),Math.random()>.5?moss:foliage[0],scene,[x,.002,z]);patch.rotation.x=-Math.PI/2;patch.rotation.z=Math.random()*Math.PI;}
- for(let i=0;i<260;i++){const x=(random()-.5)*440,z=(random()-.5)*440;if((Math.abs(x)<15&&z>5&&z<47)||Math.abs(x-riverX(z))<5)continue;const h=4+Math.random()*7,r=.16+Math.random()*.16,tree=new THREE.Group();mesh(new THREE.CylinderGeometry(r*.65,r*1.7,h*.72,9),trunk,tree,[0,h*.36,0]);for(let j=0;j<4;j++){const rr=1.35-j*.12;ellipsoid(tree,foliage[Math.floor(Math.random()*foliage.length)],[((Math.random()-.5)*.6),h*.58+j*.62,(Math.random()-.5)*.5],[rr,rr*(1.05+Math.random()*.25),rr],2);}for(let j=0;j<3;j++){const branch=limb(tree,bark,[0,h*.48,0],[(Math.random()-.5)*2,h*.68,(Math.random()-.5)*1.5],.055,.025,6);}tree.position.set(x,0,z);tree.rotation.y=Math.random()*6.28;scene.add(tree);trees.push(tree);}
+ for(let i=0;i<260;i++){const x=(random()-.5)*440,z=(random()-.5)*440;if((Math.abs(x)<15&&z>5&&z<47)||Math.abs(x-riverX(z))<5)continue;const h=4+Math.random()*7,r=.16+Math.random()*.16,tree=new THREE.Group();mesh(new THREE.CylinderGeometry(r*.65,r*1.7,h*.72,9),trunk,tree,[0,h*.36,0]);for(let j=0;j<4;j++){const rr=1.35-j*.12;ellipsoid(tree,foliage[Math.floor(Math.random()*foliage.length)],[((Math.random()-.5)*.6),h*.58+j*.62,(Math.random()-.5)*.5],[rr,rr*(1.05+Math.random()*.25),rr],2);}for(let j=0;j<3;j++){const branch=limb(tree,bark,[0,h*.48,0],[(Math.random()-.5)*2,h*.68,(Math.random()-.5)*1.5],.055,.025,6);}tree.position.set(x,0,z);tree.rotation.y=Math.random()*6.28;scene.add(tree);tree.userData.treeId=i;trees.push(tree);}
  for(let i=0;i<72;i++){const r=.35+Math.random()*1.15;const m=mesh(new THREE.DodecahedronGeometry(r,1),rock,scene,[(Math.random()-.5)*170,r*.45,(Math.random()-.5)*170],[1,.55+Math.random()*.5,.9]);m.rotation.set(Math.random(),Math.random(),Math.random());}
  for(let i=0;i<36;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<13&&z>20&&z<44)continue;const branch=mesh(new THREE.CylinderGeometry(.035,.07,1.5,6),bark,scene,[x,.12,z]);branch.rotation.set(Math.random()*.3,Math.random()*3,Math.PI/2+(Math.random()-.5)*.4);}
  // SITE 09 exterior, warning lights, vents and service equipment.
@@ -108,7 +121,7 @@ export function buildWorld(scene){
  function wall(x,y,z,w,h,d){const o=mesh(new THREE.BoxGeometry(w,h,d),concrete,scene,[x,y,z]);colliders.push(o);return o;}
  // Underground room and enclosed staircase extending north.
  mesh(new THREE.BoxGeometry(16,.3,14),concrete,scene,[0,-6.15,30]);
- wall(-8,-3.5,30,.3,5,14);wall(8,-3.5,30,.3,5,14);for(const x of [-6.65,0,6.65])wall(x,-3.5,37,x===0?5.4:2.7,5,.3);wall(-4.75,-3.5,23,6.5,5,.3);wall(4.75,-3.5,23,6.5,5,.3);
+ wall(-8,-3.5,27.6,.3,5,9.2);wall(-8,-3.5,35.9,.3,5,2.2);wall(8,-3.5,27.6,.3,5,9.2);wall(8,-3.5,35.9,.3,5,2.2);wall(0,-3.5,37,16,5,.3);wall(-4.75,-3.5,23,6.5,5,.3);wall(4.75,-3.5,23,6.5,5,.3);
  mesh(new THREE.BoxGeometry(16,.3,14),steel,scene,[0,-.25,30]);
  for(let i=0;i<24;i++){let y=-6+(i+1)*.25,z=23-(i+.5)*.5;mesh(new THREE.BoxGeometry(3,.25,.5),concrete,scene,[0,y-.125,z]);}
  wall(-1.65,-2.7,17,.3,7,12);wall(1.65,-2.7,17,.3,7,12);
@@ -121,12 +134,32 @@ export function buildWorld(scene){
  for(const side of [-1,1]){const x=side*3.8;for(const [z,name,desc] of [[26.5,side<0?'MEDICAL':'GENERATOR',side<0?'HEALING SUPPLIES':'POWER AND CHARGING'],[33.5,side<0?'STORAGE':'OPERATIONS',side<0?'SUPPLY STORAGE':'SECURITY AND COMMS']]){for(const dz of [-2.5,2.5])wall(x,-4.5,z+dz,.2,3,2);const d=wall(x,-4.65,z,.22,2.7,3);d.userData={door:true,id:name.toLowerCase(),baseY:-4.65,open:false};doors.push(d);for(const q of [-1,1]){const button=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[x+q*.2,-4.8,z+1.65]);button.userData={doorButton:d};}sign(name+'|'+desc,x-side*.18,-2.95,z,-side*Math.PI/2);}wall(side*5.9,-4.5,30,4.2,3,.2);}
  // Separate rear rooms with open entrances from the central corridor.
  // Rear extensions with independent button doors.
- for(const [x,id] of [[-4,'kitchen'],[4,'crafting']]){mesh(new THREE.BoxGeometry(8,.3,8),concrete,scene,[x,-6.15,41]);mesh(new THREE.BoxGeometry(8,.3,8),steel,scene,[x,-.25,41]);wall(x,-3.5,45,8,5,.3);wall(x-4,-3.5,41,.3,5,8);wall(x+4,-3.5,41,.3,5,8);const door=wall(x,-4.65,37,.0+2.6,2.7,.25);door.userData={door:true,id,baseY:-4.65,open:false};doors.push(door);for(const q of [-1,1]){const button=mesh(new THREE.BoxGeometry(.24,.24,.16),M(0x22ff44),scene,[x+1.55,-4.8,37+q*.22]);button.userData={doorButton:door};}sign(id.toUpperCase(),x,-2.95,36.8);}
+ // Patch 18: west kitchen wing, directly connected to storage.
+ mesh(new THREE.BoxGeometry(8,.3,7),concrete,scene,[-12,-6.15,33.5]);
+ mesh(new THREE.BoxGeometry(8,.3,7),steel,scene,[-12,-.25,33.5]);
+ wall(-16,-3.5,33.5,.3,5,7);wall(-12,-3.5,30,8,5,.3);wall(-12,-3.5,37,8,5,.3);
+ const kitchenDoor18=wall(-8,-4.65,33.5,.25,2.7,2.6);
+ kitchenDoor18.userData={door:true,id:'kitchen',baseY:-4.65,open:false};doors.push(kitchenDoor18);
+ wall(-8,-2.15,33.5,.3,2.3,2.6);
+ for(const q of [-1,1]){const b=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[-8+q*.23,-4.8,35.05]);b.userData={doorButton:kitchenDoor18};}
+ sign('KITCHEN|COOKING',-7.78,-2.95,33.5,Math.PI/2);sign('STORAGE',-8.22,-2.95,33.5,-Math.PI/2);
+ const kitchenLight18=new THREE.PointLight(0xffe4c2,2,12);kitchenLight18.position.set(-12,-2,33.5);scene.add(kitchenLight18);
+ for(const x of [-14,-10]){wall(x,-5.55,36.3,2,.9,.65);mesh(new THREE.BoxGeometry(2.1,.08,.75),steel,scene,[x,-5.06,36.3]);}
+ // Patch 18: east crafting wing, accessed only through operations/security.
+ mesh(new THREE.BoxGeometry(8,.3,7),concrete,scene,[12,-6.15,33.5]);
+ mesh(new THREE.BoxGeometry(8,.3,7),steel,scene,[12,-.25,33.5]);
+ wall(16,-3.5,33.5,.3,5,7);wall(12,-3.5,30,8,5,.3);wall(12,-3.5,37,8,5,.3);
+ const craftDoor18=wall(8,-4.65,33.5,.25,2.7,2.6);
+ craftDoor18.userData={door:true,id:'crafting',baseY:-4.65,open:false};doors.push(craftDoor18);
+ wall(8,-2.15,33.5,.3,2.3,2.6);
+ for(const q of [-1,1]){const b=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[8+q*.23,-4.8,35.05]);b.userData={doorButton:craftDoor18};}
+ sign('CRAFTING|WORKSHOP',7.78,-2.95,33.5,-Math.PI/2);sign('SECURITY',8.22,-2.95,33.5,Math.PI/2);
+ const craftLight18=new THREE.PointLight(0xd9e8d5,2,12);craftLight18.position.set(12,-2,33.5);scene.add(craftLight18);
  const security=doors[0];for(const x of [-5,0,5]){const l=new THREE.PointLight(0xd9e8d5,2,13);l.position.set(x,-2,30);scene.add(l);}
  function hill(x,z){const d=Math.hypot(x-55,z+85);return d<35?7*(1+Math.cos(Math.PI*d/35))/2:0;}
  const hillGeo=new THREE.PlaneGeometry(70,70,40,40);hillGeo.rotateX(-Math.PI/2);const hp=hillGeo.attributes.position;for(let i=0;i<hp.count;i++)hp.setY(i,hill(hp.getX(i)+55,hp.getZ(i)-85));hillGeo.computeVertexNormals();mesh(hillGeo,ground,scene,[55,0,-85]);for(const t of trees)t.position.y=hill(t.position.x,t.position.z);
- const rv=[],ri=[];for(let i=0;i<=120;i++){const z=-240+i*4,x=riverX(z);rv.push(x-3,.045,z,x+3,.045,z);if(i<120){const a=i*2;ri.push(a,a+2,a+1,a+1,a+2,a+3);}}const rg=new THREE.BufferGeometry();rg.setAttribute("position",new THREE.Float32BufferAttribute(rv,3));rg.setIndex(ri);rg.computeVertexNormals();const rm=M(0x387d91,.3);rm.side=THREE.DoubleSide;scene.add(new THREE.Mesh(rg,rm));
- function height(x,z){if(Math.abs(x-92)<1.5&&z<=-170&&z>=-182)return (z+170)*.5;if(Math.abs(x-92)<9&&z<-182&&z>=-202)return -6;return Math.abs(x)<1.5&&z>=11&&z<23? -6+(23-z)*.5:Math.abs(x)<8&&z>=23&&z<=45?-6:hill(x,z);}
+ const rv=[],ri=[];for(let i=0;i<=120;i++){const z=-240+i*4,x=riverX(z);rv.push(x-3,.045,z,x+3,.045,z);if(i<120){const a=i*2;ri.push(a,a+2,a+1,a+1,a+2,a+3);}}const rg=new THREE.BufferGeometry();rg.setAttribute("position",new THREE.Float32BufferAttribute(rv,3));rg.setIndex(ri);rg.computeVertexNormals();const rm=textured18(M(0x387d91,.3),'water');const riverUV=[];for(let i=0;i<=120;i++)riverUV.push(0,i*2,3,i*2);rg.setAttribute("uv",new THREE.Float32BufferAttribute(riverUV,2));rm.side=THREE.DoubleSide;scene.add(new THREE.Mesh(rg,rm));
+ function height(x,z){if(Math.abs(x)>=8&&Math.abs(x)<=16&&z>=30&&z<=37)return -6;if(Math.abs(x-92)<1.5&&z<=-170&&z>=-182)return (z+170)*.5;if(Math.abs(x-92)<9&&z<-182&&z>=-202)return -6;return Math.abs(x)<1.5&&z>=11&&z<23? -6+(23-z)*.5:Math.abs(x)<8&&z>=23&&z<=37?-6:hill(x,z);}
  function blocked(x,y,z,r=.25){return colliders.some(o=>{if(o.userData.open)return false;const q=o.geometry.parameters;return Math.abs(x-o.position.x)<q.width/2+r&&Math.abs(z-o.position.z)<q.depth/2+r&&y+1.5>o.position.y-q.height/2&&y<o.position.y+q.height/2;});}
  const objects=[];function addPickup(kind,x,y,z){const g=createItem(kind);g.position.set(x,y,z);g.userData.persistentId=`${kind}-${x}-${z}`;scene.add(g);objects.push(g);}
  [['food',-5,.4,20],['water',6,.4,12],['medkit',-8,.4,4],['fuel',9,.4,31],['food',12,.4,-9],['water',-14,.4,-18]].forEach(a=>addPickup(...a));
