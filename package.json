@@ -1,0 +1,18 @@
+{
+  "name": "the-below",
+  "version": "1.2.0",
+  "private": true,
+  "description": "THE BELOW - cooperative WebXR survival horror prototype",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
