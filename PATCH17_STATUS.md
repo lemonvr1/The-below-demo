@@ -20,3 +20,7 @@ Checkpoint 8: four original research records on archive desks; desktop reading m
 Checkpoint 9: virtual camera PNG photos and silent video via MediaRecorder, 10 fps and 60-second cap; browser download links, no direct Meta gallery integration. Syntax checked only; Quest recording and downloads unverified.
 
 Checkpoint 10: server rejects repeated pickup claims, client waits for accepted claim before granting desktop inventory or VR grip, dropped items receive new IDs, generator fuel broadcasts each second. Full inventory authority, lobby switching, grip-release races, live server and Quest tests remain unverified. Dependencies unavailable in this runtime. Earlier checkpoint notes are historical, not current pending lists.
+
+Checkpoint 02: west kitchen wing, storage-side door, counters, lighting, relocated grill and shared output coordinates. Syntax checked; live traversal and multiplayer untested.
+
+Checkpoint 06: camera-only anomaly moved beside desk, camera-relative visibility and head occlusion checks, four visible phone frames before encounter; direct view remains hidden. Quest runtime untested.

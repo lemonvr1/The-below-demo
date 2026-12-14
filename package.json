@@ -1,6 +1,6 @@
 {
   "name": "the-below",
-  "version": "1.2.17",
+  "version": "1.2.18",
   "private": true,
   "description": "THE BELOW - cooperative WebXR survival horror prototype",
   "main": "server.js",
