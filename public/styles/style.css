@@ -9,7 +9,7 @@ button:focus-visible,.setting-row input:focus-visible,.setting-row select:focus-
 #toast{backdrop-filter:blur(10px);box-shadow:0 8px 35px #0008}
 
 /* Demo 3 Update 03 menu, bunker HUD and VR-safe layout */
-#menu{background:linear-gradient(90deg,rgba(3,8,8,.94),rgba(3,8,8,.66) 58%,rgba(3,8,8,.28)),url('/assets/images/menu-fogbound.png') center/cover no-repeat;max-width:680px;min-height:520px;box-shadow:0 22px 90px #000b;border:1px solid #6d786d55}
+#menu{background:linear-gradient(90deg,rgba(3,8,8,.94),rgba(3,8,8,.66) 58%,rgba(3,8,8,.28)),url('/assets/images/menu-fogbound.webp') center/cover no-repeat;max-width:680px;min-height:520px;box-shadow:0 22px 90px #000b;border:1px solid #6d786d55}
 #menu h1{font-size:clamp(48px,8vw,86px);letter-spacing:.11em;text-shadow:0 4px 30px #000}
 .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.menu-grid button{min-height:48px}.menu-grid button.primary{grid-column:1/-1}.sub-menu{padding-top:8px;border-top:1px solid #83908344}.music-toggle{margin-top:18px;background:#111b18cc;border:1px solid #708477;color:#c7d2c8;padding:10px 14px;letter-spacing:.12em;font-size:10px}.phone-apps{grid-template-columns:repeat(3,1fr)}#modal{max-height:82vh;overflow:auto}
 @media(max-width:650px){#menu{width:92vw;padding:24px 18px}.menu-grid{grid-template-columns:1fr}.menu-grid button.primary{grid-column:auto}}
