@@ -119,7 +119,8 @@ export function buildWorld(scene){
  // Interior partitions with open passages.
  function sign(text,x,y,z,rotation=0){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#172823';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e2f0df';ctx.font='bold 34px sans-serif';ctx.textAlign='center';const lines=text.split('|');lines.forEach((line,i)=>ctx.fillText(line,256,45+i*43));const m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.62),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rotation;scene.add(m);}
  for(const side of [-1,1]){const x=side*3.8;for(const [z,name,desc] of [[26.5,side<0?'MEDICAL':'GENERATOR',side<0?'HEALING SUPPLIES':'POWER AND CHARGING'],[33.5,side<0?'STORAGE':'OPERATIONS',side<0?'SUPPLY STORAGE':'SECURITY AND COMMS']]){for(const dz of [-2.5,2.5])wall(x,-4.5,z+dz,.2,3,2);const d=wall(x,-4.65,z,.22,2.7,3);d.userData={door:true,id:name.toLowerCase(),baseY:-4.65,open:false};doors.push(d);for(const q of [-1,1]){const button=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[x+q*.2,-4.8,z+1.65]);button.userData={doorButton:d};}sign(name+'|'+desc,x-side*.18,-2.95,z,-side*Math.PI/2);}wall(side*5.9,-4.5,30,4.2,3,.2);}
- const security=doors[0];for(const x of [-5,0,5]){const l=new THREE.PointLight(0xd9e8d5,2,13);l.position.set(x,-2,30);scene.add(l);}
+ // Separate rear rooms with open entrances from the central corridor.
+ wall(0,-4.5,35.5,.2,3,3);for(const side of [-1,1]){wall(side*2.85,-4.5,33.4,1.8,3,.2);wall(side*.45,-4.5,33.4,.9,3,.2);sign(side<0?'KITCHEN':'CRAFTING',side*1.65,-3.1,33.3,0);}const security=doors[0];for(const x of [-5,0,5]){const l=new THREE.PointLight(0xd9e8d5,2,13);l.position.set(x,-2,30);scene.add(l);}
  function hill(x,z){const d=Math.hypot(x-55,z+85);return d<35?7*(1+Math.cos(Math.PI*d/35))/2:0;}
  const hillGeo=new THREE.PlaneGeometry(70,70,40,40);hillGeo.rotateX(-Math.PI/2);const hp=hillGeo.attributes.position;for(let i=0;i<hp.count;i++)hp.setY(i,hill(hp.getX(i)+55,hp.getZ(i)-85));hillGeo.computeVertexNormals();mesh(hillGeo,ground,scene,[55,0,-85]);for(const t of trees)t.position.y=hill(t.position.x,t.position.z);
  const rv=[],ri=[];for(let i=0;i<=120;i++){const z=-240+i*4,x=riverX(z);rv.push(x-3,.045,z,x+3,.045,z);if(i<120){const a=i*2;ri.push(a,a+2,a+1,a+1,a+2,a+3);}}const rg=new THREE.BufferGeometry();rg.setAttribute("position",new THREE.Float32BufferAttribute(rv,3));rg.setIndex(ri);rg.computeVertexNormals();const rm=M(0x387d91,.3);rm.side=THREE.DoubleSide;scene.add(new THREE.Mesh(rg,rm));
@@ -128,6 +129,7 @@ export function buildWorld(scene){
  const objects=[];function addPickup(kind,x,y,z){const g=createItem(kind);g.position.set(x,y,z);g.userData.persistentId=`${kind}-${x}-${z}`;scene.add(g);objects.push(g);}
  [['food',-5,.4,20],['water',6,.4,12],['medkit',-8,.4,4],['fuel',9,.4,31],['food',12,.4,-9],['water',-14,.4,-18]].forEach(a=>addPickup(...a));
  
+ addPickup('medical materials',-5.8,-5.6,25);addPickup('raw food',-2,-5.6,34);addPickup('canned food',-5.8,-5.6,33);addPickup('medkit',-6,-5.6,27);
  addPickup('fishing pole',riverX(0)+4,.4,0);
  for(let z=-220;z<=220;z+=25)addPickup('water',riverX(z)+3.8,.4,z);
  const campsites=[{x:115,z:65},{x:-110,z:-65},{x:65,z:-125}],miniBunkers=[{x:-115,z:145},{x:125,z:145}],lakes=[{x:85,z:125,r:18},{x:-185,z:-155,r:22}];for(const l of lakes){const m=mesh(new THREE.CircleGeometry(l.r,48),rm,scene,[l.x,.055,l.z]);m.rotation.x=-Math.PI/2;}
