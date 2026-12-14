@@ -1,0 +1,11 @@
+// WebRTC proximity voice mesh. Requires HTTPS and microphone permission.
+export class ProximityVoice {
+ constructor({sendSignal,getPeers,getLocalPosition,getRemotePosition,onStatus=()=>{}}){Object.assign(this,{sendSignal,getPeers,getLocalPosition,getRemotePosition,onStatus});this.stream=null;this.peers=new Map();this.enabled=false;}
+ async start(){if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone requires HTTPS and browser support');this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});this.enabled=true;for(const id of this.getPeers())this.makePeer(id,true);this.onStatus('VOICE CONNECTED');}
+ async makePeer(id,offer){if(this.peers.has(id)||!this.stream)return;const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});this.peers.set(id,pc);this.stream.getTracks().forEach(t=>pc.addTrack(t,this.stream));pc.onicecandidate=e=>{if(e.candidate)this.sendSignal(id,{candidate:e.candidate})};pc.ontrack=e=>{const audio=new Audio();audio.srcObject=e.streams[0];audio.autoplay=true;audio.dataset.peer=id;document.body.appendChild(audio);this.peers.get(id).__audio=audio};if(offer){const d=await pc.createOffer();await pc.setLocalDescription(d);this.sendSignal(id,{description:pc.localDescription})}}
+ async signal(from,s){let pc=this.peers.get(from);if(!pc)await this.makePeer(from,false),pc=this.peers.get(from);if(s.description){await pc.setRemoteDescription(s.description);if(s.description.type==='offer'){const a=await pc.createAnswer();await pc.setLocalDescription(a);this.sendSignal(from,{description:pc.localDescription})}}else if(s.candidate){try{await pc.addIceCandidate(s.candidate)}catch{}}}
+ update(){const here=this.getLocalPosition();for(const [id,pc] of this.peers){const there=this.getRemotePosition(id);const distance=there?Math.hypot(here.x-there.x,here.z-there.z):999;const audio=pc.__audio;if(audio){audio.volume=Math.max(0,Math.min(1,1-distance/18));audio.muted=distance>18}}}
+ addPeer(id){if(this.enabled)this.makePeer(id,true)}
+ removePeer(id){const p=this.peers.get(id);if(p){p.close();p.__audio?.remove();this.peers.delete(id)}}
+ stop(){this.enabled=false;for(const id of [...this.peers.keys()])this.removePeer(id);this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.onStatus('VOICE OFF')}
+}
