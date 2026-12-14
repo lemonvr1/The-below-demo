@@ -126,7 +126,12 @@ export function buildWorld(scene){
  for(let i=0;i<24;i++){let y=-6+(i+1)*.25,z=23-(i+.5)*.5;mesh(new THREE.BoxGeometry(3,.25,.5),concrete,scene,[0,y-.125,z]);}
  wall(-1.65,-2.7,17,.3,7,12);wall(1.65,-2.7,17,.3,7,12);
  // Ground is hidden over the stairwell by replacing the original plane with four slabs.
- scene.remove(floor);for(const [x,z,w,d] of [[-65.8,0,128.4,260],[65.8,0,128.4,260],[0,-59.5,3.2,141],[0,76.5,3.2,107]])mesh(new THREE.BoxGeometry(w,.1,d),ground,scene,[x,-.05,z]);
+ // Continuous surface across the playable map, with only the two stair openings cut out.
+ scene.remove(floor);floor.geometry.dispose();
+ for(const [x0,x1,z0,z1] of [[-260,260,-260,-182],[-260,90.5,-182,-170],[93.5,260,-182,-170],[-260,260,-170,11],[-260,-1.5,11,23],[1.5,260,11,23],[-260,260,23,260]]){
+  mesh(new THREE.BoxGeometry(x1-x0,.1,z1-z0),ground,scene,[(x0+x1)/2,-.05,(z0+z1)/2]);
+ }
+
  function gate(z,y,id){const o=mesh(new THREE.BoxGeometry(2.8,2.7,.2),steel,scene,[0,y+1.35,z]);o.userData={door:true,id,baseY:y+1.35,open:false};doors.push(o);colliders.push(o);const button=mesh(new THREE.BoxGeometry(.24,.24,.16),M(0x22ff44),scene,[1.32,y+1.15,z+.22]);button.userData={doorButton:o};return o;}
  const door=gate(23,-6,'deep');gate(11,0,'surface');
  // Interior partitions with open passages.
@@ -141,6 +146,7 @@ export function buildWorld(scene){
  const kitchenDoor18=wall(-8,-4.65,33.5,.25,2.7,2.6);
  kitchenDoor18.userData={door:true,id:'kitchen',baseY:-4.65,open:false};doors.push(kitchenDoor18);
  wall(-8,-2.15,33.5,.3,2.3,2.6);
+ wall(-8,-3.5,30.6,.3,5,1.2);wall(-8,-3.5,35.15,.3,5,.7);
  for(const q of [-1,1]){const b=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[-8+q*.23,-4.8,35.05]);b.userData={doorButton:kitchenDoor18};}
  sign('KITCHEN|COOKING',-7.78,-2.95,33.5,Math.PI/2);sign('STORAGE',-8.22,-2.95,33.5,-Math.PI/2);
  const kitchenLight18=new THREE.PointLight(0xffe4c2,2,12);kitchenLight18.position.set(-12,-2,33.5);scene.add(kitchenLight18);
@@ -152,6 +158,7 @@ export function buildWorld(scene){
  const craftDoor18=wall(8,-4.65,33.5,.25,2.7,2.6);
  craftDoor18.userData={door:true,id:'crafting',baseY:-4.65,open:false};doors.push(craftDoor18);
  wall(8,-2.15,33.5,.3,2.3,2.6);
+ wall(8,-3.5,30.6,.3,5,1.2);wall(8,-3.5,35.15,.3,5,.7);
  for(const q of [-1,1]){const b=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[8+q*.23,-4.8,35.05]);b.userData={doorButton:craftDoor18};}
  sign('CRAFTING|WORKSHOP',7.78,-2.95,33.5,-Math.PI/2);sign('SECURITY',8.22,-2.95,33.5,Math.PI/2);
  const craftLight18=new THREE.PointLight(0xd9e8d5,2,12);craftLight18.position.set(12,-2,33.5);scene.add(craftLight18);
@@ -169,15 +176,52 @@ export function buildWorld(scene){
  for(let z=-220;z<=220;z+=25)addPickup('water',riverX(z)+3.8,.4,z);
  const campsites=[{x:115,z:65},{x:-110,z:-65},{x:65,z:-125}],miniBunkers=[{x:-115,z:145},{x:125,z:145}],lakes=[{x:85,z:125,r:18},{x:-185,z:-155,r:22}];for(const l of lakes){const m=mesh(new THREE.CircleGeometry(l.r,48),rm,scene,[l.x,.055,l.z]);m.rotation.x=-Math.PI/2;}
  const cities=[{x:165,z:-100},{x:-165,z:105}];
+ // Patch 18.1: two expanded, deterministic street grids.
  for(const {x,z} of cities){
-  mesh(new THREE.BoxGeometry(55,.08,7),steel,scene,[x,.04,z]);
-  for(const dx of [-18,0,18])for(const dz of [-13,13]){
-   const a=x+dx,b=z+dz;
-   wall(a-4,2,b,.25,4,8);wall(a+4,2,b,.25,4,8);wall(a,2,b+4,8,4,.25);
-   wall(a-2.75,2,b-4,2.5,4,.25);wall(a+2.75,2,b-4,2.5,4,.25);
-   mesh(new THREE.BoxGeometry(8,.2,8),concrete,scene,[a,4,b]);const h=3+random()*12;mesh(new THREE.BoxGeometry(8,h,8),concrete,scene,[a,4+h/2,b]);for(let y=5;y<4+h;y+=2)for(const xx of [-2,2])mesh(new THREE.BoxGeometry(1.3,.8,.05),glass,scene,[a+xx,y,b+4.03]);
+  for(const rz of [-28,0,28])mesh(new THREE.BoxGeometry(100,.08,7),steel,scene,[x,.04,z+rz]);
+  for(const rx of [-48,48])mesh(new THREE.BoxGeometry(7,.08,63),steel,scene,[x+rx,.04,z]);
+  for(const dx of [-36,-18,0,18,36])for(const dz of [-19,-9,9,19]){
+   const a=x+dx,b=z+dz,front=dz===-19?-1:dz===-9?1:dz===9?-1:1;
+   // Distinct deterministic architectural styles; all details face the street.
+   const style=(Math.round((dx+36)/18)+Math.round((dz+19)/9))%5;
+   const facade=M([0x8a7765,0x596b73,0x777d80,0x6a7163,0x9b927e][style]);
+   const trim=M([0x4d514b,0x303d42,0x414c52,0x454c46,0x66554a][style]);
+   const part=(w,h,d,xx,yy,zz,mat=facade)=>mesh(new THREE.BoxGeometry(w,h,d),mat,scene,[a+xx,yy,b+front*zz]);
+   for(const xx of [-4,4])wall(a+xx,2,b,.25,4,8).material=facade;
+   wall(a,2,b-front*4,8,4,.25).material=facade;
+   for(const xx of [-2.75,2.75])wall(a+xx,2,b+front*4,2.5,4,.25).material=facade;
+   part(3,1.2,.25,0,3.4,4);part(8,.2,8,0,4,0,trim);
+   const h=[8,3,12,2,2][style]+random()*1.5;
+   part(8,h,8,0,4+h/2,0);part(8.25,.22,8.25,0,4+h,0,trim);
+   for(let y=5;y<4+h;y+=2)for(const xx of [-2,2]){
+    part(style===2?2.5:1.3,.85,.06,xx,y,4.04,glass);
+    if(style===0)part(2,.13,.65,xx,y-.65,4.32,trim);
+   }
+   if(style===1){for(const xx of [-2.7,2.7])part(1.8,1.6,.06,xx,1.8,4.15,glass);part(7,.18,.85,0,3.05,4.4,trim);sign('MARKET',a,3.5,b+front*4.18,front===1?0:Math.PI);}
+   if(style===3){part(3,.25,.9,0,3.05,4.45,trim);sign('DEPOT',a,3.5,b+front*4.18,front===1?0:Math.PI);}
+   if(style===4){const roof=mesh(new THREE.CylinderGeometry(0,5.9,2,4),trim,scene,[a,5+h,b]);roof.rotation.y=Math.PI/4;}
    addPickup('food',a,.4,b);addPickup('water',a+1,.4,b);
   }
+  // Patch 18.1 street furniture and deterministic abandoned vehicles.
+  const pavement=M(0x85877d), marking=M(0xc6bfa1), rubber=M(0x202322), carGlass=M(0x52666b,.35);
+  const carPaint=[M(0x6e4740),M(0x59696a),M(0x8b8572),M(0x414e42)];
+  const detail=(w,h,d,xx,yy,zz,mat)=>mesh(new THREE.BoxGeometry(w,h,d),mat,scene,[xx,yy,zz]);
+  for(const rz of [-28,0,28]){
+   for(const side of [-1,1])detail(86,.12,1,x,.07,z+rz+side*4,pavement);
+   for(let dx=-40;dx<=40;dx+=8)detail(3,.015,.09,x+dx,.09,z+rz,marking);
+   for(const side of [-1,1])for(let dx=-36;dx<=36;dx+=12)detail(.08,.015,1.65,x+dx,.09,z+rz+side*2.35,marking);
+   for(const dx of [-30,-6,24]){
+    const side=dx===-6?-1:1, a=x+dx,b=z+rz+side*2.35;
+    const type=(dx+rz+100)%3, length=type===0?4.4:3.7, paint=carPaint[(dx+rz+100)%4];
+    const body=detail(length,.65,1.55,a,.55,b,paint);colliders.push(body);
+    detail(type===0?2.5:1.85,type===0?.95:.65,1.35,a-.2,1.05,b,paint);
+    detail(.06,.42,1.2,a+.75,1.12,b,carGlass);
+    for(const q of [-1,1])for(const k of [-1,1]){const wheel=mesh(new THREE.CylinderGeometry(.31,.31,.19,8),rubber,scene,[a+q*1.18,.32,b+k*.76]);wheel.rotation.x=Math.PI/2;}
+    for(const k of [-1,1])detail(.05,.17,.28,a+length/2,.62,b+k*.49,marking);
+   }
+   for(const dx of [-39,39]){const a=x+dx,b=z+rz+4;detail(.12,3.8,.12,a,1.9,b,steel);detail(.65,.12,.25,a,3.8,b-.22,steel);}
+  }
+  for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(Math.abs(t.position.x-x)<52&&Math.abs(t.position.z-z)<34){scene.remove(t);trees.splice(i,1);}}
  }
  for(const [x,z] of [[115,65],[-110,-65],[65,-125]]){
   mesh(new THREE.ConeGeometry(2.5,2.4,4),moss,scene,[x,1.2,z]);
@@ -188,8 +232,7 @@ export function buildWorld(scene){
   mesh(new THREE.BoxGeometry(6,.4,6),concrete,scene,[x,3,z]);
   addPickup('fuel',x,.4,z);addPickup('medkit',x+1,.4,z);
  }
- for(const x of [-195,195])mesh(new THREE.BoxGeometry(130,.1,520),ground,scene,[x,-.05,0]);
- mesh(new THREE.BoxGeometry(260,.1,130),ground,scene,[0,-.05,195]);for(const [x,z,w,d] of [[-19.75,-195,220.5,130],[112.75,-195,34.5,130],[92,-150,3,40],[92,-221,3,78]])mesh(new THREE.BoxGeometry(w,.1,d),ground,scene,[x,-.05,z]);
+
  // Secret shelter foundation: separate surface-access structure.
  const secret={x:92,z:-170};
  for(const [x,z,w,d] of [[87.75,-170,5.5,14],[96.25,-170,5.5,14],[92,-166.5,3,7]])mesh(new THREE.BoxGeometry(w,.2,d),concrete,scene,[x,-.1,z]);
