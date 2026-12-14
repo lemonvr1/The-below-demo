@@ -91,7 +91,7 @@ export function createItem(kind='food'){
  }
  g.userData={pickup:true,kind:label,label:label.toUpperCase()};return g;
 }
-export function createPlayer(){const g=new THREE.Group(),black=M(0x050706),matte=M(0x0b0f0d);ellipsoid(g,black,[0,1.68,0],[.15,.19,.14],2);mesh(new THREE.CapsuleGeometry(.115,.48,4,7),matte,g,[0,1.23,0]);for(const s of [-1,1]){limb(g,black,[s*.1,1.42,0],[s*.2,.98,0],.035);limb(g,black,[s*.2,.98,0],[s*.23,.66,.01],.03);limb(g,black,[s*.23,.66,.01],[s*.23,.16,.02],.045);mesh(new THREE.BoxGeometry(.13,.08,.25),black,g,[s*.23,.08,.08]);}return g;}
+export function createPlayer(){const g=new THREE.Group(),black=M(0x050706),matte=M(0x526d83);ellipsoid(g,M(0xe5b99b),[0,1.68,0],[.15,.19,.14],2);mesh(new THREE.CapsuleGeometry(.115,.48,4,7),matte,g,[0,1.23,0]);for(const s of [-1,1]){limb(g,black,[s*.1,1.42,0],[s*.2,.98,0],.035);limb(g,black,[s*.2,.98,0],[s*.23,.66,.01],.03);const leg=new THREE.Group();leg.position.set(s*.13,.95,0);g.add(leg);limb(leg,M(0x35465c),[0,0,0],[0,-.78,0],.075);mesh(new THREE.BoxGeometry(.15,.12,.27),black,leg,[0,-.85,.06]);(g.userData.legs17||=[]).push(leg);}return g;}
 
 export function buildWorld(scene){
  const ground=M(0x26372c), moss=M(0x354a37), trunk=M(0x46382c), bark=M(0x302a23), foliage=[M(0x294331),M(0x36513a),M(0x203729),M(0x40533a)], rock=M(0x566058), concrete=M(0x626963), steel=M(0x283630,.55,.35), amber=M(0xb68a4e,.55,.25), glass=M(0x819b91,.22,.25);
@@ -108,7 +108,7 @@ export function buildWorld(scene){
  function wall(x,y,z,w,h,d){const o=mesh(new THREE.BoxGeometry(w,h,d),concrete,scene,[x,y,z]);colliders.push(o);return o;}
  // Underground room and enclosed staircase extending north.
  mesh(new THREE.BoxGeometry(16,.3,14),concrete,scene,[0,-6.15,30]);
- wall(-8,-3.5,30,.3,5,14);wall(8,-3.5,30,.3,5,14);wall(0,-3.5,37,16,5,.3);wall(-4.75,-3.5,23,6.5,5,.3);wall(4.75,-3.5,23,6.5,5,.3);
+ wall(-8,-3.5,30,.3,5,14);wall(8,-3.5,30,.3,5,14);for(const x of [-6.65,0,6.65])wall(x,-3.5,37,x===0?5.4:2.7,5,.3);wall(-4.75,-3.5,23,6.5,5,.3);wall(4.75,-3.5,23,6.5,5,.3);
  mesh(new THREE.BoxGeometry(16,.3,14),steel,scene,[0,-.25,30]);
  for(let i=0;i<24;i++){let y=-6+(i+1)*.25,z=23-(i+.5)*.5;mesh(new THREE.BoxGeometry(3,.25,.5),concrete,scene,[0,y-.125,z]);}
  wall(-1.65,-2.7,17,.3,7,12);wall(1.65,-2.7,17,.3,7,12);
@@ -120,11 +120,13 @@ export function buildWorld(scene){
  function sign(text,x,y,z,rotation=0){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#172823';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e2f0df';ctx.font='bold 34px sans-serif';ctx.textAlign='center';const lines=text.split('|');lines.forEach((line,i)=>ctx.fillText(line,256,45+i*43));const m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.62),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rotation;scene.add(m);}
  for(const side of [-1,1]){const x=side*3.8;for(const [z,name,desc] of [[26.5,side<0?'MEDICAL':'GENERATOR',side<0?'HEALING SUPPLIES':'POWER AND CHARGING'],[33.5,side<0?'STORAGE':'OPERATIONS',side<0?'SUPPLY STORAGE':'SECURITY AND COMMS']]){for(const dz of [-2.5,2.5])wall(x,-4.5,z+dz,.2,3,2);const d=wall(x,-4.65,z,.22,2.7,3);d.userData={door:true,id:name.toLowerCase(),baseY:-4.65,open:false};doors.push(d);for(const q of [-1,1]){const button=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[x+q*.2,-4.8,z+1.65]);button.userData={doorButton:d};}sign(name+'|'+desc,x-side*.18,-2.95,z,-side*Math.PI/2);}wall(side*5.9,-4.5,30,4.2,3,.2);}
  // Separate rear rooms with open entrances from the central corridor.
- wall(0,-4.5,35.5,.2,3,3);for(const side of [-1,1]){wall(side*2.85,-4.5,33.4,1.8,3,.2);wall(side*.45,-4.5,33.4,.9,3,.2);sign(side<0?'KITCHEN':'CRAFTING',side*1.65,-3.1,33.3,0);}const security=doors[0];for(const x of [-5,0,5]){const l=new THREE.PointLight(0xd9e8d5,2,13);l.position.set(x,-2,30);scene.add(l);}
+ // Rear extensions with independent button doors.
+ for(const [x,id] of [[-4,'kitchen'],[4,'crafting']]){mesh(new THREE.BoxGeometry(8,.3,8),concrete,scene,[x,-6.15,41]);mesh(new THREE.BoxGeometry(8,.3,8),steel,scene,[x,-.25,41]);wall(x,-3.5,45,8,5,.3);wall(x-4,-3.5,41,.3,5,8);wall(x+4,-3.5,41,.3,5,8);const door=wall(x,-4.65,37,.0+2.6,2.7,.25);door.userData={door:true,id,baseY:-4.65,open:false};doors.push(door);for(const q of [-1,1]){const button=mesh(new THREE.BoxGeometry(.24,.24,.16),M(0x22ff44),scene,[x+1.55,-4.8,37+q*.22]);button.userData={doorButton:door};}sign(id.toUpperCase(),x,-2.95,36.8);}
+ const security=doors[0];for(const x of [-5,0,5]){const l=new THREE.PointLight(0xd9e8d5,2,13);l.position.set(x,-2,30);scene.add(l);}
  function hill(x,z){const d=Math.hypot(x-55,z+85);return d<35?7*(1+Math.cos(Math.PI*d/35))/2:0;}
  const hillGeo=new THREE.PlaneGeometry(70,70,40,40);hillGeo.rotateX(-Math.PI/2);const hp=hillGeo.attributes.position;for(let i=0;i<hp.count;i++)hp.setY(i,hill(hp.getX(i)+55,hp.getZ(i)-85));hillGeo.computeVertexNormals();mesh(hillGeo,ground,scene,[55,0,-85]);for(const t of trees)t.position.y=hill(t.position.x,t.position.z);
  const rv=[],ri=[];for(let i=0;i<=120;i++){const z=-240+i*4,x=riverX(z);rv.push(x-3,.045,z,x+3,.045,z);if(i<120){const a=i*2;ri.push(a,a+2,a+1,a+1,a+2,a+3);}}const rg=new THREE.BufferGeometry();rg.setAttribute("position",new THREE.Float32BufferAttribute(rv,3));rg.setIndex(ri);rg.computeVertexNormals();const rm=M(0x387d91,.3);rm.side=THREE.DoubleSide;scene.add(new THREE.Mesh(rg,rm));
- function height(x,z){return Math.abs(x)<1.5&&z>=11&&z<23? -6+(23-z)*.5:Math.abs(x)<8&&z>=23&&z<=37?-6:hill(x,z);}
+ function height(x,z){if(Math.abs(x-92)<1.5&&z<=-170&&z>=-182)return (z+170)*.5;if(Math.abs(x-92)<9&&z<-182&&z>=-202)return -6;return Math.abs(x)<1.5&&z>=11&&z<23? -6+(23-z)*.5:Math.abs(x)<8&&z>=23&&z<=45?-6:hill(x,z);}
  function blocked(x,y,z,r=.25){return colliders.some(o=>{if(o.userData.open)return false;const q=o.geometry.parameters;return Math.abs(x-o.position.x)<q.width/2+r&&Math.abs(z-o.position.z)<q.depth/2+r&&y+1.5>o.position.y-q.height/2&&y<o.position.y+q.height/2;});}
  const objects=[];function addPickup(kind,x,y,z){const g=createItem(kind);g.position.set(x,y,z);g.userData.persistentId=`${kind}-${x}-${z}`;scene.add(g);objects.push(g);}
  [['food',-5,.4,20],['water',6,.4,12],['medkit',-8,.4,4],['fuel',9,.4,31],['food',12,.4,-9],['water',-14,.4,-18]].forEach(a=>addPickup(...a));
@@ -154,7 +156,28 @@ export function buildWorld(scene){
   addPickup('fuel',x,.4,z);addPickup('medkit',x+1,.4,z);
  }
  for(const x of [-195,195])mesh(new THREE.BoxGeometry(130,.1,520),ground,scene,[x,-.05,0]);
- for(const z of [-195,195])mesh(new THREE.BoxGeometry(260,.1,130),ground,scene,[0,-.05,z]);
- return {trees,bunker,interior,door,doors,securityPanel:security,objects,height,blocked,cities,campsites,miniBunkers,lakes,riverX};
+ mesh(new THREE.BoxGeometry(260,.1,130),ground,scene,[0,-.05,195]);for(const [x,z,w,d] of [[-19.75,-195,220.5,130],[112.75,-195,34.5,130],[92,-150,3,40],[92,-221,3,78]])mesh(new THREE.BoxGeometry(w,.1,d),ground,scene,[x,-.05,z]);
+ // Secret shelter foundation: separate surface-access structure.
+ const secret={x:92,z:-170};
+ for(const [x,z,w,d] of [[87.75,-170,5.5,14],[96.25,-170,5.5,14],[92,-166.5,3,7]])mesh(new THREE.BoxGeometry(w,.2,d),concrete,scene,[x,-.1,z]);
+ wall(85,1.7,-170,.3,3.4,14);wall(99,1.7,-170,.3,3.4,14);wall(87.75,1.7,-177,5.5,3.4,.3);wall(96.25,1.7,-177,5.5,3.4,.3);
+ wall(87.7,1.7,-163,5.4,3.4,.3);wall(96.3,1.7,-163,5.4,3.4,.3);
+ mesh(new THREE.BoxGeometry(14,.3,14),steel,scene,[92,3.5,-170]);
+ const secretGate=wall(92,1.35,-163,3,2.7,.3);secretGate.userData={door:true,id:'secret17',baseY:1.35,open:false};doors.push(secretGate);
+ sign('RESTRICTED SHELTER',92,3,-162.8);sign('FIELD ARCHIVE | ACCESS RECORDS',92,2,-176.8);
+ for(const [x,z,n,d] of [[147,-113,1,5],[165,-113,2,8],[-183,92,3,9],[-165,92,4,3]])sign('ARCHIVE '+n+' | DIGIT '+d,x,1.8,z+3.7);
+ for(const x of [88,96]){const l=new THREE.PointLight(0xb8d5c9,2,10);l.position.set(x,2.8,-170);scene.add(l);}
+
+ // Underground archive: enclosed ramp, central hall and four accessible rooms.
+ for(let i=0;i<24;i++){const z=-170-(i+.5)*.5,y=-(i+.5)*.25;mesh(new THREE.BoxGeometry(3,.25,.5),concrete,scene,[92,y-.125,z]);}
+ for(const x of [90.35,93.65])wall(x,-2,-176,.3,8,12);
+ mesh(new THREE.BoxGeometry(18,.3,20),concrete,scene,[92,-6.15,-192]);
+ mesh(new THREE.BoxGeometry(18,.3,20),steel,scene,[92,-.25,-192]);
+ for(const x of [83,101])wall(x,-3.5,-192,.3,5,20);
+ wall(92,-3.5,-202,18,5,.3);for(const x of [87.25,96.75])wall(x,-3.5,-182,6.5,5,.3);
+ for(const side of [-1,1]){const x=92+side*3;for(const [z,name] of [[-187,side<0?'MEDICAL':'SECURITY'],[-197,side<0?'STORAGE':'RESEARCH']]){for(const dz of [-3.25,3.25])wall(x,-3.5,z+dz,.25,5,3.5);sign(name,x-side*.16,-3,z,Math.PI/2);mesh(new THREE.BoxGeometry(2,.9,.7),steel,scene,[92+side*6,-5.55,z]);}wall(92+side*6,-3.5,-192,6,5,.25);}
+ for(const z of [-185,-192,-199]){const l=new THREE.PointLight(0xc0d8ce,2,12);l.position.set(92,-2,z);scene.add(l);}
+ sign('ARCHIVE LEVEL | SITE UNKNOWN',92,-3,-201.8);
+ return {secret,trees,bunker,interior,door,doors,securityPanel:security,objects,height,blocked,cities,campsites,miniBunkers,lakes,riverX};
 
 }
