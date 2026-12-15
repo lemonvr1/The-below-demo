@@ -208,7 +208,7 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
  function gate(z,y,id){const o=mesh(new THREE.BoxGeometry(2.8,2.7,.2),steel,scene,[0,y+1.35,z]);o.userData={door:true,id,baseY:y+1.35,open:false};doors.push(o);colliders.push(o);const button=mesh(new THREE.BoxGeometry(.24,.24,.16),M(0x22ff44),scene,[1.32,y+1.15,z+.22]);button.userData={doorButton:o};return o;}
  const door=gate(23,-6,'deep');gate(11,0,'surface');wall(-2.1,2,11,.9,4,1.4);wall(2.1,2,11,.9,4,1.4);wall(0,3.65,11,5.1,.8,1.4);sign('SITE 09',0,3.35,10.25,Math.PI);
  // Interior partitions with open passages.
- function sign(text,x,y,z,rotation=0){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#172823';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e2f0df';ctx.font='bold 34px sans-serif';ctx.textAlign='center';const lines=text.split('|');lines.forEach((line,i)=>ctx.fillText(line,256,45+i*43));const m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.62),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rotation;scene.add(m);}
+ function sign(text,x,y,z,rotation=0){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#172823';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e2f0df';ctx.font='bold 34px sans-serif';ctx.textAlign='center';const lines=text.split('|');lines.forEach((line,i)=>ctx.fillText(line,256,45+i*43));const m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.62),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.FrontSide}));m.position.set(x,y,z);m.rotation.y=rotation;scene.add(m);}
  for(const side of [-1,1]){const x=side*3.8;for(const [z,name,desc] of [[26.5,side<0?'MEDICAL':'GENERATOR',side<0?'HEALING SUPPLIES':'POWER AND CHARGING'],[33.5,side<0?'STORAGE':'OPERATIONS',side<0?'SUPPLY STORAGE':'SECURITY AND COMMS']]){for(const dz of [-2.5,2.5])wall(x,-4.5,z+dz,.2,3,2);const d=wall(x,-4.65,z,.22,2.7,3);d.userData={door:true,id:name.toLowerCase(),baseY:-4.65,open:false};doors.push(d);for(const q of [-1,1]){const button=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[x+q*.2,-4.8,z+1.65]);button.userData={doorButton:d};}sign(name+'|'+desc,x-side*.18,-2.95,z,-side*Math.PI/2);}wall(side*5.9,-4.5,30,4.2,3,.2);}
  // Separate rear rooms with open entrances from the central corridor.
  // Rear extensions with independent button doors.
@@ -253,10 +253,11 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
  // Partition farming and utility spaces with a central passage.
  wall(-5.25,-9.25,30,5.2,5.5,.2);wall(5.25,-9.25,30,5.2,5.5,.2);
  function surface22(x,z){if(lakes.some(l=>l.frozen&&Math.hypot(x-l.x,z-l.z)<l.r))return .055;const find=(a,n)=>{let lo=0,hi=a.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=n)lo=m;else hi=m;}return lo;};const i=find(xs,x),j=find(zs,z),a=xs[i],b=xs[i+1],c=zs[j],d=zs[j+1],u=(x-a)/(b-a),v=(z-c)/(d-c);const h00=bed(a,c),h10=bed(b,c),h01=bed(a,d),h11=bed(b,d);return u+v<=1?h00+u*(h10-h00)+v*(h01-h00):h11+(1-u)*(h01-h11)+(1-v)*(h10-h11);}
- function height(x,z,previous){if(Number.isFinite(previous)&&previous<-9&&Math.abs(x)<8&&z>=23&&z<=37)return -12;for(const f of cityFloors15){const dx=x-f.x,dz=(z-f.z)*f.front;if(Math.abs(dx)<3.85&&Math.abs(dz)<3.85){if(!Number.isFinite(previous))return 0;const ramp=dx>1.65&&dz>=-3.5&&dz<=3.5;const h=ramp?Math.max(0,Math.min(4,(dz+3.5)*4/7)):previous>=3.65?4:0;return h;}}if(Math.abs(x-92)<1.5&&z<=-170&&z>=-182&&(!Number.isFinite(previous)||previous<3))return (z+170)*.5;if(Math.abs(x-92)<9&&z<-182&&z>=-202&&Number.isFinite(previous)&&previous< -4)return -6;return Math.abs(x)<1.5&&z>=11&&z<23&&(!Number.isFinite(previous)||previous<3)? -6+(23-z)*.5:Math.abs(x)<8&&z>=23&&z<=55&&(!Number.isFinite(previous)||previous<1)?-6:surface22(x,z);}
+ function height(x,z,previous){if(Number.isFinite(previous)&&previous<-15&&previous>-21&&Math.abs(x)<8&&z>=23&&z<=55)return -18;if(Number.isFinite(previous)&&previous<-9&&previous>=-15&&Math.abs(x)<8&&z>=23&&z<=37)return -12;for(const f of cityFloors15){const dx=x-f.x,dz=(z-f.z)*f.front;if(Math.abs(dx)<3.85&&Math.abs(dz)<3.85){if(!Number.isFinite(previous))return 0;const ramp=dx>1.65&&dz>=-3.5&&dz<=3.5;const h=ramp?Math.max(0,Math.min(4,(dz+3.5)*4/7)):previous>=3.65?4:0;return h;}}if(Math.abs(x-92)<1.5&&z<=-170&&z>=-182&&(!Number.isFinite(previous)||previous<3))return (z+170)*.5;if(Math.abs(x-92)<9&&z<-182&&z>=-202&&Number.isFinite(previous)&&previous< -4)return -6;return Math.abs(x)<1.5&&z>=11&&z<23&&(!Number.isFinite(previous)||previous<3)? -6+(23-z)*.5:Math.abs(x)<8&&z>=23&&z<=55&&(!Number.isFinite(previous)||previous<1)?-6:surface22(x,z);}
  function blocked(x,y,z,r=.25){return !Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z)||Math.abs(x)+r>=259||Math.abs(z)+r>=259||rocks16.some(a=>Math.abs(y-a.mesh.position.y)<1.6&&Math.hypot(x-a.mesh.position.x,z-a.mesh.position.z)<a.r+r)||colliders.some(o=>{if(o.userData.open&&(o.userData.motion37??0)>=.95)return false;const q=o.geometry.parameters;return Math.abs(x-o.position.x)<q.width/2+r&&Math.abs(z-o.position.z)<q.depth/2+r&&y+1.5>o.position.y-q.height/2&&y<o.position.y+q.height/2;});}
  const beds23=[];for(const x of [-5.8,5.8]){const b=new THREE.Group();b.position.set(x,-6,24.5);scene.add(b);mesh(new THREE.BoxGeometry(1.05,.3,2),M(0x52636a),b,[0,.2,0]);mesh(new THREE.BoxGeometry(1,.18,1.95),M(0xd8d7c5),b,[0,.44,0]);mesh(new THREE.BoxGeometry(.94,.09,1.25),M(0x537b88),b,[0,.57,.3]);mesh(new THREE.BoxGeometry(.7,.12,.4),M(0xf1eee1),b,[0,.57,-.65]);beds23.push(b);}
- // Checkpoint 21: rear habitat extension, connected to B1 central corridor.
+ // Hotfix 3: rear habitat extension on B3.
+ const wingStartHF3=new Set(scene.children);
  mesh(new THREE.BoxGeometry(16,.3,18),concrete,scene,[0,-6.15,46]);
  mesh(new THREE.BoxGeometry(16,.3,18),steel,scene,[0,-.25,46]);
  for(const x of [-8,8])wall(x,-3.15,46,.3,5.7,18);
@@ -271,7 +272,7 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
  wall(side*1.7,-1.55,z,.22,2.5,3);
  if(i<2)wall(side*4.85,-3.15,z+3,6.3,5.7,.2);
  const roomLight36=new THREE.PointLight(0xe4eddb,5,7);roomLight36.position.set(x,-1.8,z);roomLight36.userData.circuit36=[['bunks','kitchen'],['medical','workshop'],['storage','recreation']][i][side<0?0:1];scene.add(roomLight36);
- sign(rooms21[i][side<0?0:1],side*1.55,-2.65,z,side*Math.PI/2);
+ sign(rooms21[i][side<0?0:1],side*1.55,-2.65,z,-side*Math.PI/2);
  if(i===0&&side<0){for(const dz of [-1.5,1.5]){const b=new THREE.Group();b.position.set(x,-6,z+dz);scene.add(b);mesh(new THREE.BoxGeometry(2,.35,1.1),furniture21,b,[0,.2,0]);mesh(new THREE.BoxGeometry(1.95,.2,1.05),cushion21,b,[0,.48,0]);mesh(new THREE.BoxGeometry(.4,.15,.8),M(0xe2e5df),b,[-.7,.65,0]);beds23.push(b);wall(x,-5.7,z+dz,2,.6,1.1).visible=false;}}
  else {
  const wood=M(0x8b6545), dark=M(0x252b30), white=M(0xd9ddd8), chrome=M(0x9da9ad,.35,.7);
@@ -286,6 +287,20 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
  }
  }
  const light=new THREE.PointLight(0xe4eddb,8,10);light.position.set(0,-1.6,z);light.userData.circuit36='corridor';scene.add(light);
+ }
+ for(const o of scene.children)if(!wingStartHF3.has(o))o.position.y-=12;
+ // B3 access corridor and B2 enclosed utility rooms.
+ mesh(new THREE.BoxGeometry(16,.3,14),concrete,scene,[0,-18.15,30]);
+ mesh(new THREE.BoxGeometry(16,.3,14),steel,scene,[0,-12.45,30]);
+ for(const x of [-8,8])wall(x,-15.25,30,.3,5.5,14);
+ wall(0,-15.25,23,16,5.5,.3);
+ for(const x of [-4.8,4.8])wall(x,-15.25,37,6.4,5.5,.3);
+ const b3light=new THREE.PointLight(0xe4eddb,8,12);b3light.position.set(0,-14,32);b3light.userData.circuit36='corridor';scene.add(b3light);
+ for(const [side,z,id,label] of [[-1,26.5,'farm','FARMING'],[-1,33.5,'kitchen','KITCHEN'],[1,33.5,'crafting','CRAFTING BENCH']]){
+ const x=side*2.1;for(const dz of [-2.4,2.4])wall(x,-9.25,z+dz,.22,5.5,1.8);
+ wall(x,-7.65,z,.22,2.3,3);const d=wall(x,-10.65,z,.22,2.7,3);d.userData={door:true,id,baseY:-10.65,open:false};doors.push(d);
+ for(const q of [-1,1]){const b=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[x+q*.22,-10.8,z+1.65]);b.userData={doorButton:d};}
+ sign(label,x-side*.18,-8.9,z,-side*Math.PI/2);
  }
  const objects=[];function addPickup(kind,x,y,z){const g=createItem(kind);g.position.set(x,y,z);g.userData.persistentId=`${kind}-${x}-${z}`;scene.add(g);objects.push(g);}
  [['food',-5,.4,20],['water',6,.4,12],['medkit',-8,.4,4],['fuel',9,.4,31],['food',12,.4,-9],['water',-14,.4,-18]].forEach(a=>addPickup(...a));
@@ -423,7 +438,7 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
  const w=kind==='Factory'?22:16,d=kind==='Factory'?18:14,h=kind==='Factory'?6:4;
  box(0,.02,0,w,.12,d,concrete);for(const side of [-1,1]){box(side*w/2,h/2,0,.3,h,d,concrete,true);box(side*(w/4+1),h/2,d/2,w/2-2,h,.3,concrete,true);}box(0,h/2,-d/2,w,h,.3,concrete,true);box(-w/4,h,0,w/2,.25,d,steel);box(w/4,h,-d/4,w/2,.25,d/2,steel);
  for(const side of [-1,1])for(const dz of [-3,2]){box(side*(w/2-2),.65,dz,1.5,1.3,1.5,steel,true);addPickup(dz<0?'fuel':'food',x+side*3,y+.45,z+dz);}
- addPickup('water',x,y+.45,z-3);addPickup('medkit',x+2,y+.45,z-4);if(kind==='Factory')box(-7,8,-5,1.4,5,1.4,steel,true);if(kind==='Power station')for(const dx of [-3,3])box(dx,1,-5,2,2,1.5,steel,true);sign(kind.toUpperCase(),x,y+2.8,z+d/2+.2);
+ addPickup('water',x,y+.45,z-3);addPickup('medkit',x+2,y+.45,z-4);if(kind==='Factory'){box(-7,8,-5,1.4,5,1.4,steel,true);const trim=M(0x454c50),brick=M(0x77645a),glass=M(0x40545a);for(const side of [-1,1]){for(const dz of [-7,-2,3,7]){box(side*10.7,3,dz,.45,6,.35,trim);box(side*11.18,4.1,dz,.06,1.1,2.4,glass);}box(side*6,6.15,0,10,.22,18,trim);}for(const dx of [-8,-4,4,8]){box(dx,3,9.18,.3,6,.3,brick);box(dx,4.5,9.2,2,1,.08,glass);}box(0,5.3,9.2,5,.45,.4,trim);for(const dx of [-5,5]){box(dx,.75,-5,2.2,1.5,2.4,trim,true);box(dx,1.65,-5,1.7,.3,1.7,steel);}}if(kind==='Power station')for(const dx of [-3,3])box(dx,1,-5,2,2,1.5,steel,true);sign(kind.toUpperCase(),x,y+2.8,z+d/2+.2);
  }
  for(const [i,p] of airfields.entries()){const {x,z}=p;mesh(new THREE.BoxGeometry(60,.12,12),M(0x444749),scene,[x,.06,z]);for(let j=-25;j<=25;j+=5)mesh(new THREE.BoxGeometry(2,.02,.18),M(0xc6c3a9),scene,[x+j,.13,z]);mesh(new THREE.BoxGeometry(12,.15,9),M(0x77736b),scene,[x,.08,z+11]);const g=new THREE.Group();g.position.set(x,0,z+11);scene.add(g);const paint=M(0x827c63);mesh(new THREE.BoxGeometry(5,.8,.9),paint,g,[0,.8,0]);mesh(new THREE.BoxGeometry(1.4,.15,7),paint,g,[.1,.8,0]);mesh(new THREE.BoxGeometry(1,.9,.15),paint,g,[-2,1.2,0]);mesh(new THREE.BoxGeometry(1.2,.45,.8),M(0x39515b),g,[.6,1.3,0]);for(const k of [-1,1])mesh(new THREE.BoxGeometry(.45,.45,.3),M(0x202322),g,[.5,.25,k]);const id=vehicles25.length;vehicles25.push({id,g,x,z:z+11,yaw:0,fuel:40,driver:null,passenger:null,kind:'aircraft',working:false,condition39:0,cargo23:[]});}
  const staticAssets16=scene.children.filter(o=>o.isMesh&&o.visible&&!o.isInstancedMesh&&!objects.includes(o)&&!vehicles25.some(v=>v===o||v.mesh===o)&&!doors.includes(o));
