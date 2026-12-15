@@ -43,7 +43,7 @@ import {makeSurvivors,interactSurvivor,tickSurvivors,survivorSummary} from './su
 import { createCaves37 } from './caves37.js';
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
-import { buildWorld, createCreature, createPlayer, createItem, animateCreature, setTextureQuality19 } from './world.js';
+import { buildWorld, createCreature, createPlayer, createItem, animateCreature, setTextureQuality19 } from './world.js?v=22-hotfix1';
 import { initPhone } from './phone.js';
 import { createInventoryState } from './inventory.js';
 import { createMultiplayer } from './multiplayer.js';
@@ -54,7 +54,7 @@ import { MenuAmbience } from './menu-audio.js';
 const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;$('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,350);camera.position.set(0,1.7,0);const rig=new THREE.Group();rig.position.set(0,0,0);rig.add(camera);scene.add(rig);
-const launch9=JSON.parse(sessionStorage.getItem('below-launch9')||'null');sessionStorage.removeItem('below-launch9');
+let launch9=null;try{launch9=JSON.parse(sessionStorage.getItem('below-launch9')||'null');sessionStorage.removeItem('below-launch9');}catch(e){console.warn('Launch state unavailable',e);}
 function savedSeed9(){return chooseSave55(localStorage)?.data.worldSeed??903;}
 const seed9=launch9?.seed??savedSeed9();const world=await buildWorld(scene,seed9);const sites55=lootSites(seed9);
 function relaunch9(action,seed,extra={}){sessionStorage.setItem('below-launch9',JSON.stringify({action,seed,...extra}));location.reload();}
