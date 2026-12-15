@@ -202,8 +202,8 @@ export function buildWorld(scene){
  const wave=2.4*Math.sin(x*.045+worldSeed)*Math.cos(z*.052)+1.1*Math.sin(x*.12+z*.08)+.55*Math.cos(z*.21-x*.13);
  const relief=mound(55,-85,32,12)+mound(-105,205,38,24)+mound(225,5,30,27)+mound(92,-230,24,15)-mound(-20,-115,30,5)-mound(35,180,25,4);
  const massif=(cx,cz,rx,rz,h)=>{const d=Math.hypot((x-cx)/rx,(z-cz)/rz);return h*Math.pow(Math.max(0,1-d),.62);};
- const site=massif(0,43,45,32,105); // north edge at z=11, above the existing entrance
- return base+mask*(wave+relief+1.2*Math.sin(x*.17)*Math.sin(z*.13))+site+massif(-65,-215,44,40,115)+massif(65,215,48,38,125)+massif(225,-5,29,45,100);
+ const site=massif(0,43,45,32,105);const secretMountain=massif(92,-191,31,28,92);const shelterFlat=Math.abs(x-92)<8&&z>=-177&&z<=-161; if(shelterFlat)return 0; // north edge at z=11, above the existing entrance
+ return base+mask*(wave+relief+1.2*Math.sin(x*.17)*Math.sin(z*.13))+site+secretMountain+massif(-65,-215,44,40,115)+massif(65,215,48,38,125)+massif(225,-5,29,45,100);
  }
  for(const t of trees)t.position.y=hill(t.position.x,t.position.z);for(const r of rocks16)r.mesh.position.y+=hill(r.mesh.position.x,r.mesh.position.z);
  // Batched low-poly understory, deterministic and outside water/POIs.
@@ -319,6 +319,8 @@ export function buildWorld(scene){
  wall(87.7,1.7,-163,5.4,3.4,.3);wall(96.3,1.7,-163,5.4,3.4,.3);
  mesh(new THREE.BoxGeometry(14,.3,14),steel,scene,[92,3.5,-170]);
  const secretGate=wall(92,1.35,-163,3,2.7,.3);secretGate.userData={door:true,id:'secret17',baseY:1.35,open:false};doors.push(secretGate);
+ const keypad=mesh(new THREE.BoxGeometry(.32,.4,.18),M(0x22aa66),scene,[94,1.3,-162.7]);keypad.userData={doorButton:secretGate};
+ const rockShell=M(0x626660);for(const side of [-1,1])mesh(new THREE.BoxGeometry(5,12,15),rockShell,scene,[92+side*9,6,-170]);mesh(new THREE.BoxGeometry(23,8,15),rockShell,scene,[92,7.8,-170]);
  sign('RESTRICTED SHELTER',92,3,-162.8);sign('FIELD ARCHIVE | ACCESS RECORDS',92,2,-176.8);
  for(const [x,z,n,d] of [[147,-113,1,5],[165,-113,2,8],[-183,92,3,9],[-165,92,4,3]])sign('ARCHIVE '+n+' | DIGIT '+d,x,1.8,z+3.7);
  for(const x of [88,96]){const l=new THREE.PointLight(0xb8d5c9,2,10);l.position.set(x,2.8,-170);scene.add(l);}
