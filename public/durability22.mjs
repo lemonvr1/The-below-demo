@@ -1,0 +1,4 @@
+export const durableKinds=new Set(['pickaxe','axe','fishing pole','flashlight','net tool','arcade blaster','foam popper','foam burst','foam orb','bat','bladed bat','sword','machete','knife','flare launcher']);
+export function toolCondition(data){return Number.isFinite(data?.condition22)?Math.max(0,Math.min(100,data.condition22)):100;}
+export function wearTool(data){return data.condition22=Math.max(0,toolCondition(data)-4);}
+export function bagRecords(contents,kind){return (Array.isArray(contents)?contents:[]).map(x=>typeof x==='string'?{kind:x}:x).filter(x=>typeof x?.kind==='string'&&x.kind.length<=32&&!x.kind.includes('backpack')).slice(0,kind.startsWith('school')?4:kind.startsWith('hiking')?8:16).map(x=>({kind:x.kind,condition22:toolCondition(x),id:typeof x.id==='string'?x.id.slice(0,100):undefined}));}

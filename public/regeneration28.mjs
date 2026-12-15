@@ -1,0 +1,1 @@
+export function regenerate(state,timers,day,threshold,delay){const restored=[];for(const id of Object.keys(state)){if(state[id]<threshold){delete timers[id];continue;}if(!Number.isFinite(timers[id]))timers[id]=day+delay;if(day>=timers[id]){delete state[id];delete timers[id];restored.push(id);}}return restored;}

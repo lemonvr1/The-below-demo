@@ -1,0 +1,2 @@
+export function wind48(t,storm){const strength=(storm?5:0.6)*(1+.45*Math.sin(t*.71)+.25*Math.sin(t*1.93));return {x:strength*Math.cos(t*.08),z:strength*Math.sin(t*.08)};}
+export function stormTick48(s,dt,active,random=Math.random){if(!active){s.wait=8;s.delay=-1;s.flash=0;return false;}s.wait-=dt;s.flash=Math.max(0,s.flash-dt);let thunder=false;if(s.delay>=0){s.delay-=dt;if(s.delay<0)thunder=true;}if(s.wait<=0){s.wait=12+random()*20;s.delay=1+random()*4;s.flash=.25;}return thunder;}
