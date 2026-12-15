@@ -145,7 +145,7 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
  scene.background=new THREE.Color(0x7c8a80);scene.fog=null;
  scene.add(new THREE.HemisphereLight(0xcbd9ce,0x263127,1.2));const sun=new THREE.DirectionalLight(0xffe7c6,2.15);sun.position.set(-32,58,25);sun.castShadow=true;sun.shadow.bias=-.0002;sun.shadow.normalBias=.025;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;scene.add(sun);
  const generated=layout(worldSeed); let seed=worldSeed;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};const {riverX,lakes,wet}=generated;const trees=[];const floor=mesh(new THREE.PlaneGeometry(260,260),ground,scene,[0,-.05,0]);floor.rotation.x=-Math.PI/2;floor.visible=false;
- const infrastructure=infrastructure26(worldSeed,generated); const airfields=airfields59(worldSeed,generated,infrastructure); 
+ const infrastructure=infrastructure26(worldSeed,generated); const bridge=infrastructure.find(p=>p.kind==='Bridge ruins');if(bridge&&lakes.length){bridge.x=lakes[0].x;bridge.z=lakes[0].z;} const airfields=airfields59(worldSeed,generated,infrastructure); 
  // Irregular ground cover, fallen branches and layered forest canopy.
  for(let i=0;i<360;i++){const x=(random()-.5)*210,z=(random()-.5)*210;const patch=mesh(new THREE.CircleGeometry(.35+random()*2.2,7),random()>.5?moss:foliage[0],scene,[x,.002,z]);patch.position.y+=hill(x,z);patch.rotation.x=-Math.PI/2;patch.rotation.z=random()*Math.PI;}
  const forestClear=(x,z)=>airfields.some(p=>Math.abs(x-p.x)<34&&Math.abs(z-p.z)<19)||generated.clear(x,z)||infrastructure.some(p=>Math.abs(x-p.x)<15&&Math.abs(z-p.z)<15);
@@ -231,7 +231,7 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
  const relief=mound(55,-85,32,12)+mound(-105,205,38,24)+mound(225,5,30,27)+mound(92,-230,24,15)-mound(-20,-115,30,5)-mound(35,180,25,4);
  const massif=(cx,cz,rx,rz,h)=>{const d=Math.hypot((x-cx)/rx,(z-cz)/rz);return h*Math.pow(Math.max(0,1-d),.62);};
  const site=massif(0,43,45,32,105);const secretMountain=massif(92,-191,31,28,92);const shelterFlat=Math.abs(x-92)<8&&z>=-177&&z<=-161; if(shelterFlat)return 0; // north edge at z=11, above the existing entrance
- return base+mask*(wave+relief+1.2*Math.sin(x*.17)*Math.sin(z*.13))+site+secretMountain+generated.mountains.reduce((sum,m)=>sum+massif(...m),0);
+ return base+mask*(wave+relief+1.2*Math.sin(x*.17)*Math.sin(z*.13))+site+secretMountain+generated.mountains.reduce((sum,m)=>sum+mask*massif(m[0],m[1],m[2]*1.25,m[3]*1.25,m[4]),0);
  }
  for(const t of trees)t.position.y=hill(t.position.x,t.position.z);for(const r of rocks16)r.mesh.position.y+=hill(r.mesh.position.x,r.mesh.position.z);
  // Batched low-poly understory, deterministic and outside water/POIs.
@@ -289,6 +289,8 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
  const light=new THREE.PointLight(0xe4eddb,8,10);light.position.set(0,-1.6,z);light.userData.circuit36='corridor';scene.add(light);
  }
  for(const o of scene.children)if(!wingStartHF3.has(o))o.position.y-=12;
+ for(let i=0;i<3;i++)for(const side of [-1,1]){const x=side*1.7,z=40+i*6;const d=wall(x,-16.65,z,.22,2.7,3);d.userData={door:true,id:`b3-${i}-${side}`,baseY:-16.65,open:false};doors.push(d);for(const q of [-1,1]){const b=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[x+q*.22,-16.8,z+1.65]);b.userData={doorButton:d};}wall(x,-13.55,z,.22,.9,3);}
+ for(const y of [-6,-12,-18]){for(const x of [-8,8])wall(x,y+5.65,30,.3,.8,14);for(const z of [23,37])wall(0,y+5.65,z,16,.8,.3);}
  // B3 access corridor and B2 enclosed utility rooms.
  mesh(new THREE.BoxGeometry(16,.3,14),concrete,scene,[0,-18.15,30]);
  mesh(new THREE.BoxGeometry(16,.3,14),steel,scene,[0,-12.45,30]);
@@ -425,18 +427,20 @@ export async function buildWorld(scene,worldSeed=WORLD_SEED){
 
  // Checkpoint 26: accessible industrial ruins, with existing collision and pickup systems.
  for(const p of infrastructure){const {x,z,kind}=p;const y=surface22(x,z);const box=(dx,dy,dz,w,h,d,mat=steel,solid=false)=>{const o=mesh(new THREE.BoxGeometry(w,h,d),mat,scene,[x+dx,y+dy,z+dz]);if(solid)colliders.push(o);return o;};
+ if(kind==='Bridge ruins'&&lakes.length){const l=lakes[0];for(let dz=-l.r-4;dz<l.r+4;dz+=4){if(Math.abs(dz)<4)continue;box(0,1-y,dz,6,.4,3.95,concrete);for(const a of [-1,1])box(a*2.8,1.6-y,dz,.2,.8,3.95,steel,true);box(0,-3-y,dz,1,8,1,concrete,true);}sign('BRIDGE RUINS',x,3,z+l.r);continue;}
+ if(kind==='Road ruins'&&generated.cities.length){const c=generated.cities[0];const dx=x-c.x,dz=z-c.z,len=Math.hypot(dx,dz);for(let t=36;t<len;t+=4){if(t>len*.7&&Math.floor(t/4)%3===0)continue;const px=c.x+dx*t/len,pz=c.z+dz*t/len;if(wet(px,pz))continue;const o=mesh(new THREE.BoxGeometry(5,.1,4.1),concrete,scene,[px,surface22(px,pz)+.06,pz]);o.rotation.y=Math.atan2(dx,dz);}continue;}
  if(kind==='Road ruins'||kind==='Bridge ruins'){for(let i=-2;i<=2;i++){if(i===0&&kind==='Bridge ruins')continue;box(0,.06,i*4,6,.12,3.7,concrete);box(-3,.5,i*4,.25,.8,3.7,steel,true);}sign(kind.toUpperCase(),x+3,y+1.5,z);continue;}
  if(kind==='Railway'){
- const floor=-5-y;box(0,floor-.12,-4,10,.24,20,concrete);for(const a of [-1,1]){box(a*5,floor+2,-4,.35,4,20,concrete,true);box(a*.85,floor+.12,-4,.12,.18,19,steel);box(a*3.4,floor+.25,-4,2,.5,18,concrete);}
- for(let dz=-13;dz<=5;dz++)box(0,floor+.04,dz,2.3,.12,.24,steel);
- box(0,floor+4,-7,10,.3,14,concrete);box(0,floor+2,-14,10,4,.3,concrete,true);
+ const floor=-5-y;box(0,floor-.12,-18,10,.24,48,concrete);for(const a of [-1,1]){box(a*5,floor+2,-18,.35,4,48,concrete,true);box(a*.85,floor+.12,-18,.12,.18,47,steel);box(a*3.4,floor+.25,-18,2,.5,46,concrete);}
+ for(let dz=-41;dz<=5;dz++)box(0,floor+.04,dz,2.3,.12,.24,steel);
+ box(0,floor+4,-20,10,.3,40,concrete);box(0,floor+2,-42,10,4,.3,concrete,true);
  for(const dz of [-10,-3,3]){const l=new THREE.PointLight(0x9eacb4,1.4,8);l.position.set(x+3,-2,z+dz);scene.add(l);}
- sign('ABANDONED RAILWAY',x,y+1.5,z+14);addPickup('food',x+3,-4.3,z-8);addPickup('medkit',x-3,-4.3,z-5);continue;}
+ for(const dz of [-34,-24]){const car=box(0,floor+1.4,dz,2.7,2.6,8,steel);if(dz===-34)car.rotation.z=.22;for(const a of [-1,1])for(const k of [-2,0,2])box(a*1.36,floor+1.9,dz+k,.06,.7,1.3,M(0x34474f));}box(0,3,12,8,.25,6,steel);for(const a of [-1,1])box(a*3.8,1.5,12,.25,3,6,concrete,true);sign('ABANDONED RAILWAY',x,y+1.5,z+14);addPickup('food',x+3,-4.3,z-8);addPickup('medkit',x-3,-4.3,z-5);continue;}
  if(kind==='Hospital'){
  const w=18,d=18,h=4;box(0,.03,0,w,.15,d,concrete);box(0,h/2,-9,w,h,.3,concrete,true);for(const a of [-1,1]){box(a*9,h/2,0,.3,h,d,concrete,true);box(a*5.5,h/2,9,7,h,.3,concrete,true);box(a*4.8,h,0,8,.2,d,steel);for(const dz of [-5,0,5]){box(a*6,.5,dz,2,.7,3,steel,true);box(a*6,.92,dz,1.8,.18,2.8,concrete);box(a*7.8,1,dz,.7,2,.8,steel,true);addPickup('medkit',x+a*3,y+.45,z+dz);}}
  box(0,.8,-6,4,1.5,1,steel,true);sign('ABANDONED HOSPITAL',x,y+3, z+9.2);continue;}
  const w=kind==='Factory'?22:16,d=kind==='Factory'?18:14,h=kind==='Factory'?6:4;
- box(0,.02,0,w,.12,d,concrete);for(const side of [-1,1]){box(side*w/2,h/2,0,.3,h,d,concrete,true);box(side*(w/4+1),h/2,d/2,w/2-2,h,.3,concrete,true);}box(0,h/2,-d/2,w,h,.3,concrete,true);box(-w/4,h,0,w/2,.25,d,steel);box(w/4,h,-d/4,w/2,.25,d/2,steel);
+ box(0,.02,0,w,.12,d,concrete);for(const side of [-1,1]){box(side*w/2,h/2,0,.3,h,d,concrete,true);box(side*(w/4+1),h/2,d/2,w/2-2,h,.3,concrete,true);}box(0,h/2,-d/2,w,h,.3,concrete,true);box(0,h,0,w+.4,.25,d+.4,steel);box(0,h-.65,d/2,4,1.3,.3,concrete,true);
  for(const side of [-1,1])for(const dz of [-3,2]){box(side*(w/2-2),.65,dz,1.5,1.3,1.5,steel,true);addPickup(dz<0?'fuel':'food',x+side*3,y+.45,z+dz);}
  addPickup('water',x,y+.45,z-3);addPickup('medkit',x+2,y+.45,z-4);if(kind==='Factory'){box(-7,8,-5,1.4,5,1.4,steel,true);const trim=M(0x454c50),brick=M(0x77645a),glass=M(0x40545a);for(const side of [-1,1]){for(const dz of [-7,-2,3,7]){box(side*10.7,3,dz,.45,6,.35,trim);box(side*11.18,4.1,dz,.06,1.1,2.4,glass);}box(side*6,6.15,0,10,.22,18,trim);}for(const dx of [-8,-4,4,8]){box(dx,3,9.18,.3,6,.3,brick);box(dx,4.5,9.2,2,1,.08,glass);}box(0,5.3,9.2,5,.45,.4,trim);for(const dx of [-5,5]){box(dx,.75,-5,2.2,1.5,2.4,trim,true);box(dx,1.65,-5,1.7,.3,1.7,steel);}}if(kind==='Power station')for(const dx of [-3,3])box(dx,1,-5,2,2,1.5,steel,true);sign(kind.toUpperCase(),x,y+2.8,z+d/2+.2);
  }
