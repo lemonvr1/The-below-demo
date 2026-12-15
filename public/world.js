@@ -8,15 +8,15 @@ function surface18(kind){
  const n=512,c=document.createElement('canvas');c.width=c.height=n;const ctx=c.getContext('2d');let seed=8129;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const data=ctx.createImageData(n,n),tau=Math.PI*2;
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
- const u=x/n*tau,w=y/n*tau,grain=(rnd()-.5)*30,cloud=Math.sin(3*u+2*Math.sin(2*w))*Math.cos(4*w-u),fine=Math.sin(19*u+3*Math.sin(5*w))*Math.cos(17*w);let v=220+grain;
+ const u=x/n*tau,w=y/n*tau,grain=(rnd()-.5)*22,cloud=Math.sin(3*u+2*Math.sin(2*w))*Math.cos(4*w-u),fine=Math.sin(19*u+3*Math.sin(5*w))*Math.cos(17*w);const micro=Math.sin(47*u+4*Math.sin(13*w))*Math.cos(43*w+2*Math.sin(7*u)), mottled=Math.sin(7*u+3*Math.sin(5*w))*Math.cos(9*w+u);let v=220+grain;
  switch(kind){
- case 'bark':v=190+35*Math.sin(23*u+2*Math.sin(3*w))+20*cloud+grain;break;
- case 'ground':v=205+24*cloud+18*fine+grain;break;
- case 'leaf':v=215+17*cloud+22*fine+grain;break;
- case 'stone':v=215+25*cloud+12*fine+grain;break;
- case 'concrete':v=226+15*cloud+grain-(rnd()<.035?45:0);break;
+ case 'bark':v=185+38*Math.sin(23*u+2*Math.sin(3*w))+20*cloud+12*micro+10*mottled+grain;break;
+ case 'ground':v=200+24*cloud+18*fine+15*micro+12*mottled+grain;break;
+ case 'leaf':v=210+17*cloud+22*fine+12*micro+grain;break;
+ case 'stone':v=205+25*cloud+17*fine+13*micro+15*mottled+grain;break;
+ case 'concrete':v=220+15*cloud+10*mottled+8*micro+grain-(rnd()<.035?45:0);break;
  case 'brick':{const row=Math.floor(y/64),xx=(x+(row%2)*64)%128;v=(y%64<5||xx<5)?145:222+14*cloud+grain;break;}
- case 'steel':v=230+8*Math.sin(90*w)+12*cloud+grain*.4;break;
+ case 'steel':v=225+10*Math.sin(90*w)+12*cloud+5*micro+grain*.4;break;
  case 'fabric':v=218+12*Math.sin(64*u)*Math.sin(64*w)+grain*.5;break;
  case 'water':v=225+19*Math.sin(9*w+2*Math.sin(3*u))+8*fine;break;
  }
@@ -129,7 +129,7 @@ export function buildWorld(scene){
  const worldSeed=903; let seed=worldSeed;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};const riverX=z=>-55+12*Math.sin(z/35);const lakes=[{x:85,z:125,r:18},{x:-185,z:-155,r:22}];const wet=(x,z,pad=0)=>(Math.abs(z)<=240+pad&&Math.abs(x-riverX(z))<3+pad)||lakes.some(l=>Math.hypot(x-l.x,z-l.z)<l.r+pad);const trees=[];const floor=mesh(new THREE.PlaneGeometry(260,260),ground,scene,[0,-.05,0]);floor.rotation.x=-Math.PI/2;floor.visible=false;
  // Irregular ground cover, fallen branches and layered forest canopy.
  for(let i=0;i<360;i++){const x=(random()-.5)*210,z=(random()-.5)*210;const patch=mesh(new THREE.CircleGeometry(.35+random()*2.2,7),random()>.5?moss:foliage[0],scene,[x,.002,z]);patch.position.y+=hill(x,z);patch.rotation.x=-Math.PI/2;patch.rotation.z=random()*Math.PI;}
- const forestClear=(x,z)=>((Math.abs(x)<15&&z>5&&z<47)||wet(x,z,2)||[[165,-100],[-165,105],[165,105],[-165,-75]].some(([a,b])=>Math.abs(x-a)<52&&Math.abs(z-b)<34)||[[92,-185],[115,65],[-110,-65],[65,-125],[-115,145],[125,145]].some(([a,b])=>Math.hypot(x-a,z-b)<16));
+ const forestClear=(x,z)=>((Math.hypot(x/45,(z-43)/32)<1)||(Math.abs(x)<15&&z>5&&z<47)||wet(x,z,2)||[[165,-100],[-165,105],[165,105],[-165,-75]].some(([a,b])=>Math.abs(x-a)<52&&Math.abs(z-b)<34)||[[92,-185],[115,65],[-110,-65],[65,-125],[-115,145],[125,145]].some(([a,b])=>Math.hypot(x-a,z-b)<16));
  const crownGeo=new THREE.IcosahedronGeometry(1,1), trunkGeo=new THREE.CylinderGeometry(.65,1.5,1,8);
  // Preserve existing world RNG consumption and tree IDs; server uses the same seed.
  const forestSeed52=seed; seed=903;
@@ -174,42 +174,21 @@ export function buildWorld(scene){
  for(let j0=0;j0<zs.length-1;j0+=24)for(let i0=0;i0<xs.length-1;i0+=24){
  const xx=xs.slice(i0,Math.min(i0+25,xs.length)),zz=zs.slice(j0,Math.min(j0+25,zs.length));
  const tv=[],ti=[],tu=[],tn=[];for(const z of zz)for(const x of xx){tv.push(x,bed(x,z)-.025,z);tu.push(x/2,z/2);const n=new THREE.Vector3(bed(x-.1,z)-bed(x+.1,z),.2,bed(x,z-.1)-bed(x,z+.1)).normalize();tn.push(n.x,n.y,n.z);}
- for(let j=0;j<zz.length-1;j++)for(let i=0;i<xx.length-1;i++){const x=(xx[i]+xx[i+1])/2,z=(zz[j]+zz[j+1])/2;if((Math.abs(x)<1.5&&z>11&&z<23)||(Math.abs(x-92)<1.5&&z>-182&&z<-170))continue;const a=j*xx.length+i,b=a+xx.length;ti.push(a,b,a+1,a+1,b,b+1);}
+ for(let j=0;j<zz.length-1;j++)for(let i=0;i<xx.length-1;i++){const x=(xx[i]+xx[i+1])/2,z=(zz[j]+zz[j+1])/2;if((Math.abs(x-92)<1.5&&z>-182&&z<-170))continue;const a=j*xx.length+i,b=a+xx.length;ti.push(a,b,a+1,a+1,b,b+1);}
  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(tv,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(tu,2));tg.setAttribute('normal',new THREE.Float32BufferAttribute(tn,3));tg.setIndex(ti);tg.computeBoundingSphere();const chunk=new THREE.Mesh(tg,ground);chunk.receiveShadow=true;scene.add(chunk);terrainChunks26.push(chunk);
  }
 
 
 
  function gate(z,y,id){const o=mesh(new THREE.BoxGeometry(2.8,2.7,.2),steel,scene,[0,y+1.35,z]);o.userData={door:true,id,baseY:y+1.35,open:false};doors.push(o);colliders.push(o);const button=mesh(new THREE.BoxGeometry(.24,.24,.16),M(0x22ff44),scene,[1.32,y+1.15,z+.22]);button.userData={doorButton:o};return o;}
- const door=gate(23,-6,'deep');gate(11,0,'surface');
+ const door=gate(23,-6,'deep');gate(11,0,'surface');wall(-2.1,2,11,.9,4,1.4);wall(2.1,2,11,.9,4,1.4);wall(0,3.65,11,5.1,.8,1.4);sign('SITE 09',0,3.35,10.25,Math.PI);
  // Interior partitions with open passages.
  function sign(text,x,y,z,rotation=0){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#172823';ctx.fillRect(0,0,512,128);ctx.fillStyle='#e2f0df';ctx.font='bold 34px sans-serif';ctx.textAlign='center';const lines=text.split('|');lines.forEach((line,i)=>ctx.fillText(line,256,45+i*43));const m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.62),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas),side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rotation;scene.add(m);}
  for(const side of [-1,1]){const x=side*3.8;for(const [z,name,desc] of [[26.5,side<0?'MEDICAL':'GENERATOR',side<0?'HEALING SUPPLIES':'POWER AND CHARGING'],[33.5,side<0?'STORAGE':'OPERATIONS',side<0?'SUPPLY STORAGE':'SECURITY AND COMMS']]){for(const dz of [-2.5,2.5])wall(x,-4.5,z+dz,.2,3,2);const d=wall(x,-4.65,z,.22,2.7,3);d.userData={door:true,id:name.toLowerCase(),baseY:-4.65,open:false};doors.push(d);for(const q of [-1,1]){const button=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[x+q*.2,-4.8,z+1.65]);button.userData={doorButton:d};}sign(name+'|'+desc,x-side*.18,-2.95,z,-side*Math.PI/2);}wall(side*5.9,-4.5,30,4.2,3,.2);}
  // Separate rear rooms with open entrances from the central corridor.
  // Rear extensions with independent button doors.
- // Patch 18: west kitchen wing, directly connected to storage.
- mesh(new THREE.BoxGeometry(8,.3,7),concrete,scene,[-12,-6.15,33.5]);
- mesh(new THREE.BoxGeometry(8,.3,7),steel,scene,[-12,-.25,33.5]);
- wall(-16,-3.5,33.5,.3,5,7);wall(-12,-3.5,30,8,5,.3);wall(-12,-3.5,37,8,5,.3);
- const kitchenDoor18=wall(-8,-4.65,33.5,.25,2.7,2.6);
- kitchenDoor18.userData={door:true,id:'kitchen',baseY:-4.65,open:false};doors.push(kitchenDoor18);
- wall(-8,-2.15,33.5,.3,2.3,2.6);
- wall(-8,-3.5,30.6,.3,5,1.2);wall(-8,-3.5,35.15,.3,5,.7);
- for(const q of [-1,1]){const b=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[-8+q*.23,-4.8,35.05]);b.userData={doorButton:kitchenDoor18};}
- sign('KITCHEN|COOKING',-7.78,-2.95,33.5,Math.PI/2);sign('STORAGE',-8.22,-2.95,33.5,-Math.PI/2);
- const kitchenLight18=new THREE.PointLight(0xffe4c2,2,12);kitchenLight18.position.set(-12,-2,33.5);scene.add(kitchenLight18);
- for(const x of [-14,-10]){wall(x,-5.55,36.3,2,.9,.65);mesh(new THREE.BoxGeometry(2.1,.08,.75),steel,scene,[x,-5.06,36.3]);}
- // Patch 18: east crafting wing, accessed only through operations/security.
- mesh(new THREE.BoxGeometry(8,.3,7),concrete,scene,[12,-6.15,33.5]);
- mesh(new THREE.BoxGeometry(8,.3,7),steel,scene,[12,-.25,33.5]);
- wall(16,-3.5,33.5,.3,5,7);wall(12,-3.5,30,8,5,.3);wall(12,-3.5,37,8,5,.3);
- const craftDoor18=wall(8,-4.65,33.5,.25,2.7,2.6);
- craftDoor18.userData={door:true,id:'crafting',baseY:-4.65,open:false};doors.push(craftDoor18);
- wall(8,-2.15,33.5,.3,2.3,2.6);
- wall(8,-3.5,30.6,.3,5,1.2);wall(8,-3.5,35.15,.3,5,.7);
- for(const q of [-1,1]){const b=mesh(new THREE.BoxGeometry(.16,.24,.24),M(0x22ff44),scene,[8+q*.23,-4.8,35.05]);b.userData={doorButton:craftDoor18};}
- sign('CRAFTING|WORKSHOP',7.78,-2.95,33.5,-Math.PI/2);sign('SECURITY',8.22,-2.95,33.5,Math.PI/2);
- const craftLight18=new THREE.PointLight(0xd9e8d5,2,12);craftLight18.position.set(12,-2,33.5);scene.add(craftLight18);
+ // B1 side wings retired; B2 retains kitchen and workshop.
+ wall(-8,-3.5,33.5,.3,5,7);wall(8,-3.5,33.5,.3,5,7);
  const security=doors[0];for(const x of [-5,0,5]){const l=new THREE.PointLight(0xd9e8d5,2,13);l.position.set(x,-2,30);scene.add(l);}
  function bed(x,z){const base=hill(x,z);let depth=0;for(const l of lakes){const d=Math.hypot(x-l.x,z-l.z)/l.r;depth=Math.max(depth,7*Math.max(0,1-d*d));}if(Math.abs(z)<=240)depth=Math.max(depth,1.2*Math.max(0,1-Math.pow((x-riverX(z))/3,2))*Math.min(1,(240-Math.abs(z))/4));return depth>0?Math.min(base,-depth):base;}
  function hill(x,z){
@@ -222,7 +201,9 @@ export function buildWorld(scene){
  mask=Math.min(mask,smooth((Math.abs(x-riverX(z))-7)/12));for(const l of lakes)mask=Math.min(mask,smooth((Math.hypot(x-l.x,z-l.z)-l.r-4)/12));
  const wave=2.4*Math.sin(x*.045+worldSeed)*Math.cos(z*.052)+1.1*Math.sin(x*.12+z*.08)+.55*Math.cos(z*.21-x*.13);
  const relief=mound(55,-85,32,12)+mound(-105,205,38,24)+mound(225,5,30,27)+mound(92,-230,24,15)-mound(-20,-115,30,5)-mound(35,180,25,4);
- return base+mask*(wave+relief+1.2*Math.sin(x*.17)*Math.sin(z*.13));
+ const massif=(cx,cz,rx,rz,h)=>{const d=Math.hypot((x-cx)/rx,(z-cz)/rz);return h*Math.pow(Math.max(0,1-d),.62);};
+ const site=massif(0,43,45,32,105); // north edge at z=11, above the existing entrance
+ return base+mask*(wave+relief+1.2*Math.sin(x*.17)*Math.sin(z*.13))+site+massif(-65,-215,44,40,115)+massif(65,215,48,38,125)+massif(225,-5,29,45,100);
  }
  for(const t of trees)t.position.y=hill(t.position.x,t.position.z);for(const r of rocks16)r.mesh.position.y+=hill(r.mesh.position.x,r.mesh.position.z);
  // Batched low-poly understory, deterministic and outside water/POIs.
@@ -240,7 +221,7 @@ export function buildWorld(scene){
  for(const x of [-5,0,5]){const l=new THREE.PointLight(0xffe8c0,18,9);l.position.set(x,-7,30);scene.add(l);}
  // Partition farming and utility spaces with a central passage.
  wall(-5.25,-9.25,30,5.2,5.5,.2);wall(5.25,-9.25,30,5.2,5.5,.2);
- function height(x,z,previous){if(Number.isFinite(previous)&&previous<-9&&Math.abs(x)<8&&z>=23&&z<=37)return -12;for(const f of cityFloors15){const dx=x-f.x,dz=(z-f.z)*f.front;if(Math.abs(dx)<3.85&&Math.abs(dz)<3.85){if(!Number.isFinite(previous))return 0;const ramp=dx>1.65&&dz>=-3.5&&dz<=3.5;const h=ramp?Math.max(0,Math.min(4,(dz+3.5)*4/7)):previous>=3.65?4:0;return h;}}if(Math.abs(x)>=8&&Math.abs(x)<=16&&z>=30&&z<=37)return -6;if(Math.abs(x-92)<1.5&&z<=-170&&z>=-182)return (z+170)*.5;if(Math.abs(x-92)<9&&z<-182&&z>=-202)return -6;return Math.abs(x)<1.5&&z>=11&&z<23? -6+(23-z)*.5:Math.abs(x)<8&&z>=23&&z<=37?-6:hill(x,z);}
+ function height(x,z,previous){if(Number.isFinite(previous)&&previous<-9&&Math.abs(x)<8&&z>=23&&z<=37)return -12;for(const f of cityFloors15){const dx=x-f.x,dz=(z-f.z)*f.front;if(Math.abs(dx)<3.85&&Math.abs(dz)<3.85){if(!Number.isFinite(previous))return 0;const ramp=dx>1.65&&dz>=-3.5&&dz<=3.5;const h=ramp?Math.max(0,Math.min(4,(dz+3.5)*4/7)):previous>=3.65?4:0;return h;}}if(Math.abs(x-92)<1.5&&z<=-170&&z>=-182)return (z+170)*.5;if(Math.abs(x-92)<9&&z<-182&&z>=-202)return -6;return Math.abs(x)<1.5&&z>=11&&z<23? -6+(23-z)*.5:Math.abs(x)<8&&z>=23&&z<=37&&(!Number.isFinite(previous)||previous<1)?-6:hill(x,z);}
  function blocked(x,y,z,r=.25){return !Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z)||Math.abs(x)+r>=259||Math.abs(z)+r>=259||rocks16.some(a=>Math.abs(y-a.mesh.position.y)<1.6&&Math.hypot(x-a.mesh.position.x,z-a.mesh.position.z)<a.r+r)||colliders.some(o=>{if(o.userData.open)return false;const q=o.geometry.parameters;return Math.abs(x-o.position.x)<q.width/2+r&&Math.abs(z-o.position.z)<q.depth/2+r&&y+1.5>o.position.y-q.height/2&&y<o.position.y+q.height/2;});}
  const beds23=[];for(const x of [-5.8,5.8]){const b=new THREE.Group();b.position.set(x,-6,24.5);scene.add(b);mesh(new THREE.BoxGeometry(1.05,.3,2),M(0x52636a),b,[0,.2,0]);mesh(new THREE.BoxGeometry(1,.18,1.95),M(0xd8d7c5),b,[0,.44,0]);mesh(new THREE.BoxGeometry(.94,.09,1.25),M(0x537b88),b,[0,.57,.3]);mesh(new THREE.BoxGeometry(.7,.12,.4),M(0xf1eee1),b,[0,.57,-.65]);beds23.push(b);}
  const objects=[];function addPickup(kind,x,y,z){const g=createItem(kind);g.position.set(x,y,z);g.userData.persistentId=`${kind}-${x}-${z}`;scene.add(g);objects.push(g);}
@@ -360,6 +341,6 @@ export function buildWorld(scene){
  // Industrial rock shoulders outside the two entrances, clear of access paths.
  for(const [cx,cz] of [[0,11],[92,-163]])for(const side of [-1,1]){const x=cx+side*5.5;mesh(new THREE.DodecahedronGeometry(3.2,0),rock,scene,[x,1.5,cz-1],[1,1.25,1]);wall(cx+side*2.25,1.4,cz,.65,2.8,1.1);}
 
- return {addStorageCollider(x,y,z,w,h,d){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d));o.position.set(x,y,z);colliders.push(o);},worldSeed,terrainChunks26,vehicles25,beds23,waterDepth21:(x,z)=>wet(x,z)?Math.max(0,-bed(x,z)):0,bushes16,secret,trees,bunker,interior,door,doors,securityPanel:security,objects,height,blocked,cities,campsites,miniBunkers,lakes,riverX,updateWater(dt){rm.map.offset.y=(rm.map.offset.y-dt*.12)%1;lakeMat.map.offset.x=(lakeMat.map.offset.x+dt*.015)%1;}};
+ return {surfaceHeight21:hill,addStorageCollider(x,y,z,w,h,d){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d));o.position.set(x,y,z);colliders.push(o);},worldSeed,terrainChunks26,vehicles25,beds23,waterDepth21:(x,z)=>wet(x,z)?Math.max(0,-bed(x,z)):0,bushes16,secret,trees,bunker,interior,door,doors,securityPanel:security,objects,height,blocked,cities,campsites,miniBunkers,lakes,riverX,updateWater(dt){rm.map.offset.y=(rm.map.offset.y-dt*.12)%1;lakeMat.map.offset.x=(lakeMat.map.offset.x+dt*.015)%1;}};
 
 }

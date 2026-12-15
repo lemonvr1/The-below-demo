@@ -13,7 +13,7 @@ export function createCaves37(scene,world){
  const entrance=box(1.2,1.8,.45,x0,surface.y+.9,z0,marker);const exit=box(1.2,1.8,.3,x0,Y+.9,z0+2.5,marker);
  for(const [i,j] of [[0,-1],[-2,-2],[2,-4]]){box(.25,.25,.25,x0+i*6,Y+2.8,z0+j*6,marker);const l=new THREE.PointLight(0x91a8a2,3,8);l.position.set(x0+i*6,Y+2.6,z0+j*6);group.add(l);}
  const height=world.height,blocked=world.blocked;
- world.height=(x,z,p)=>Number.isFinite(p)&&p<-20?Y:height(x,z,p);
- world.blocked=(x,y,z,r=.25)=>y<-20?!inside(x,z,r+.18):blocked(x,y,z,r);
- return {surface,entrance,exit,inside:(p)=>p.y<-20,entry:new THREE.Vector3(x0,Y,z0),returnPoint:new THREE.Vector3(x0,surface.y,z0+2),group};
+ world.height=(x,z,p)=>Number.isFinite(p)&&Math.abs(p-Y)<2?Y:height(x,z,p);
+ world.blocked=(x,y,z,r=.25)=>Math.abs(y-Y)<2?!inside(x,z,r+.18):blocked(x,y,z,r);
+ return {surface,entrance,exit,inside:(p)=>Math.abs(p.y-Y)<2,entry:new THREE.Vector3(x0,Y,z0),returnPoint:new THREE.Vector3(x0,surface.y,z0+2),group};
 }

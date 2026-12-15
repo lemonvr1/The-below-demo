@@ -1,4 +1,4 @@
-export const purifierSite={x:-12,y:-6,z:35};
+export const purifierSite={x:-5,y:-12,z:35};
 export const waterSite={x:-51,z:0};
 export const makePurifier=()=>({raw:0,clean:0,remaining:0});
 export function purifierAction(s,action,powered){
