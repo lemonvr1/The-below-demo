@@ -242,7 +242,7 @@ const opticalTarget51=new THREE.WebGLRenderTarget(256,160);
 const opticalCamera51=new THREE.PerspectiveCamera(30,256/160,.1,350);
 const opticalScreen51=new THREE.Mesh(new THREE.PlaneGeometry(.24,.15),new THREE.MeshBasicMaterial({map:opticalTarget51.texture,toneMapped:false,side:THREE.DoubleSide}));
 let opticalElapsed51=0;
-function tickBinocular51(dt){
+function tickBinocular51(dt){if(renderer.xr.isPresenting)return;
  const item=started&&!paused&&!dead11?[...held08.values()].find(o=>o.userData.kind==='binoculars'):null;
  if(!item){opticalScreen51.removeFromParent();return;}
  if(opticalScreen51.parent!==item){item.add(opticalScreen51);opticalScreen51.position.set(0,0,.15);}
@@ -253,7 +253,14 @@ function tickBinocular51(dt){
  try{renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;opticalScreen51.visible=false;renderer.setRenderTarget(opticalTarget51);renderer.render(scene,opticalCamera51);}finally{renderer.setRenderTarget(target);renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=shadow;opticalScreen51.visible=true;}
 }
 
-renderer.setAnimationLoop(()=>{finalFrame(performance.now());const dt=Math.min(clock.getDelta(),.05);sleepFade59=Math.max(0,sleepFade59-dt);sleepShade59.visible=sleepFade59>0;sleepShade59.material.opacity=Math.min(1,sleepFade59*2,(2-sleepFade59)*5);update(dt);if(started&&(!paused||sessionCode))tickDoors37(dt);if(started&&!paused)world.updateWater(dt);if(started&&!paused)footprints20?.tick(dt,weather);environmentAudio18();ecosystem18.tick(started&&cave37.inside(rig.position),Date.now()/1000);caveAmbience14.tick(stepContext18,started&&!paused&&!dead11&&cave37.inside(rig.position));for(const o of remotePlayers.values()){if(o.userData.tag14)o.userData.tag14.visible=o.position.distanceToSquared(rig.position)<900;}tickFish19();tickScare19();if(started&&!paused&&!dead11)tick08(dt);watchTick34(dt);tickBinocular51(dt);graphics51.render(renderer,camera,true,depth21>0&&viewCamera().getWorldPosition(new THREE.Vector3()).y<0)});
+// Hotfix 2: keep drawing even when a simulation subsystem throws.
+let frameErrorHF2='', frameErrorCountHF2=0;
+function reportFrameHF2(stage,error){const message=stage+': '+(error?.message||String(error));if(message!==frameErrorHF2){frameErrorHF2=message;console.error('Hotfix 2',stage,error);try{sessionStorage.setItem('belowHF2Error',message);}catch{} }frameErrorCountHF2++;}
+renderer.xr.addEventListener('sessionend',()=>{if(frameErrorHF2)toast('VR ERROR: '+frameErrorHF2);});
+renderer.setAnimationLoop(()=>{
+ try{finalFrame(performance.now());const dt=Math.min(clock.getDelta(),.05);sleepFade59=Math.max(0,sleepFade59-dt);sleepShade59.visible=sleepFade59>0;sleepShade59.material.opacity=Math.min(1,sleepFade59*2,(2-sleepFade59)*5);update(dt);if(started&&(!paused||sessionCode))tickDoors37(dt);if(started&&!paused)world.updateWater(dt);if(started&&!paused)footprints20?.tick(dt,weather);environmentAudio18();ecosystem18.tick(started&&cave37.inside(rig.position),Date.now()/1000);caveAmbience14.tick(stepContext18,started&&!paused&&!dead11&&cave37.inside(rig.position));for(const o of remotePlayers.values()){if(o.userData.tag14)o.userData.tag14.visible=o.position.distanceToSquared(rig.position)<900;}tickFish19();tickScare19();if(started&&!paused&&!dead11)tick08(dt);watchTick34(dt);tickBinocular51(dt);}catch(error){reportFrameHF2('simulation',error);}
+ try{if(renderer.xr.isPresenting){renderer.xr.enabled=true;renderer.render(scene,camera);}else{graphics51.render(renderer,camera,true,depth21>0&&viewCamera().getWorldPosition(new THREE.Vector3()).y<0);}}catch(error){reportFrameHF2('render',error);}
+});
 window.addEventListener('beforeunload',()=>{if(started)saveGame();if(audioStream)audioStream.getTracks().forEach(t=>t.stop())});
 
 // Patch 06: tracked hands, simple arm IK, phone and environment.
@@ -329,7 +336,7 @@ function updatePatch06(dt){windTime48+=dt;const thunder48=stormTick48(storm48,dt
  if(!devSystems.phone||battery06<=0)phone06.visible=false;
  liveScreen06.visible=phone06.visible&&app06==='CAMERA'&&battery06>0;
  if(!liveScreen06.visible)anomalySeenFrames18=0;
- liveTick06+=dt;if(liveScreen06.visible&&liveTick06>.2){liveTick06=0;const old=renderer.getRenderTarget(),xr=renderer.xr.enabled;phone06.visible=false;renderer.xr.enabled=false;try{renderer.setRenderTarget(liveTarget06);renderEntity17(liveCam06,true);captureFrame17();}catch(error){console.warn("Phone camera paused",error);photoPending17=false;stopRec17();app06="HOME";liveScreen06.visible=false;drawPhone06();toast("CAMERA PAUSED · REOPEN TO RETRY");}finally{renderer.setRenderTarget(old);renderer.xr.enabled=xr;phone06.visible=true;}}
+ liveTick06+=dt;if(!renderer.xr.isPresenting&&liveScreen06.visible&&liveTick06>.2){liveTick06=0;const old=renderer.getRenderTarget(),xr=renderer.xr.enabled;phone06.visible=false;renderer.xr.enabled=false;try{renderer.setRenderTarget(liveTarget06);renderEntity17(liveCam06,true);captureFrame17();}catch(error){console.warn("Phone camera paused",error);photoPending17=false;stopRec17();app06="HOME";liveScreen06.visible=false;drawPhone06();toast("CAMERA PAUSED · REOPEN TO RETRY");}finally{renderer.setRenderTarget(old);renderer.xr.enabled=xr;phone06.visible=true;}}
  if(rec17&&(!liveScreen06.visible||performance.now()-recStart17>60000||dead11))stopRec17();
  if(charging06&&generator06&&fuel15>0&&rig.position.distanceTo(charger06.position)<2)battery06=Math.min(100,battery06+dt*4);else charging06=false;
  light06.visible=light06.visible&&phone06.visible;
@@ -455,7 +462,7 @@ const feeds15=[[0,2.5,9,0,0,15],[0,-3.25,35,0,-5,25],[6,-3.25,31,6,-5,35],[-6,-3
 });
 let feedIndex15=0,securityRetry20=0;
 function securityStatus20(f,status){if(f.status===status)return;f.status=status;const c=f.canvas.getContext('2d');c.fillStyle='#101c1a';c.fillRect(0,0,256,64);c.font='bold 21px sans-serif';c.textAlign='center';c.fillStyle=status==='LIVE'?'#8df0a2':'#ffcc80';c.fillText(f.name,128,24);c.fillText(status,128,50);f.texture.needsUpdate=true;}
-function updateSecurity15(dt){
+function updateSecurity15(dt){if(renderer.xr.isPresenting)return;
  const powered=generator06&&fuel15>0;
  for(const f of feeds15){if(!powered)f.ready=false;const status=!powered?'NO POWER':f.ready?'LIVE':'CONNECTING';if(f.lastStatus181!==status){f.lastStatus181=status;f.monitor.material.color.set(powered&&f.ready?0xffffff:0x000000);securityStatus20(f,status);}}
  if(!powered||rig.position.distanceTo(new THREE.Vector3(6,-6,34))>8){securityTick15=0;return;}
@@ -476,7 +483,7 @@ function receiveCall15(id,action){if(action==='ring'){if(call15||battery06<=0){c
 // Patch 16: low-bandwidth virtual-camera calls, no device camera access.
 const frame16=new Image(), pixels16=new Uint8Array(160*90*4), canvas16=document.createElement('canvas');canvas16.width=160;canvas16.height=90;const ctx16=canvas16.getContext('2d'), target16=new THREE.WebGLRenderTarget(160,90);let timer16=0;
 function receiveFrame16(id,data){if(call15?.id===id&&call15.state==='CONNECTED'&&typeof data==='string'&&data.length<30000&&data.startsWith('data:image/jpeg;base64,'))frame16.src=data;}
-function videoTick16(dt){if(call15?.state!=='CONNECTED'||battery06<=0)return;timer16+=dt;if(timer16<.5)return;timer16=0;const old=renderer.getRenderTarget(),xr=renderer.xr.enabled,visible=phone06.visible;try{phone06.visible=false;renderer.xr.enabled=false;renderer.setRenderTarget(target16);renderEntity17(liveCam06);renderer.readRenderTargetPixels(target16,0,0,160,90,pixels16);const img=ctx16.createImageData(160,90);for(let y=0;y<90;y++)img.data.set(pixels16.subarray((89-y)*640,(90-y)*640),y*640);ctx16.putImageData(img,0,0);sendNet({type:'signal',to:call15.id,signal:{frame16:canvas16.toDataURL('image/jpeg',.45)}});}catch(error){console.warn('Video feed paused',error);endCall15();}finally{renderer.setRenderTarget(old);renderer.xr.enabled=xr;phone06.visible=visible;}}
+function videoTick16(dt){if(renderer.xr.isPresenting)return;if(call15?.state!=='CONNECTED'||battery06<=0)return;timer16+=dt;if(timer16<.5)return;timer16=0;const old=renderer.getRenderTarget(),xr=renderer.xr.enabled,visible=phone06.visible;try{phone06.visible=false;renderer.xr.enabled=false;renderer.setRenderTarget(target16);renderEntity17(liveCam06);renderer.readRenderTargetPixels(target16,0,0,160,90,pixels16);const img=ctx16.createImageData(160,90);for(let y=0;y<90;y++)img.data.set(pixels16.subarray((89-y)*640,(90-y)*640),y*640);ctx16.putImageData(img,0,0);sendNet({type:'signal',to:call15.id,signal:{frame16:canvas16.toDataURL('image/jpeg',.45)}});}catch(error){console.warn('Video feed paused',error);endCall15();}finally{renderer.setRenderTarget(old);renderer.xr.enabled=xr;phone06.visible=visible;}}
 function removeAnimal16(id){const i=wildlife.findIndex(a=>a.userData.netId===id);if(i>=0){wildlife[i].userData.healthBar?.tex.dispose();wildlife[i].removeFromParent();wildlife.splice(i,1);}}
 function forage16(source){
  if(dead11||paused||rig.position.y < -1)return false;
