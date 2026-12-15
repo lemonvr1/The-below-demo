@@ -1,0 +1,4 @@
+# Patch 21 — test candidate
+Based on cumulative Patch 20. Adds terrain massifs and Site 09 mountain cover, removes B1 kitchen/workshop wings and relocates purifier to B2, floor hatch transitions, settlement interiors, forgiving NPC targeting, sandbox time controls and host-authorized car spawning. Existing multiplayer position synchronization used for hatch transitions. Terrain and portal geometry, NPC interaction, vehicle persistence and multiplayer need live testing. No measured performance claims. Existing world saves should be backed up.
+
+Patch 21 revision: enhanced shared procedural surface textures at existing 512px resolution; Screecher now requests a single Wanderer spawn instead of alerting nearby creatures. Surface-only, 18-second cooldown, eight-monster cap. Server validates host requests and broadcasts one shared spawn. Syntax checked; live VR and multiplayer untested.
